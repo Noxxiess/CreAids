@@ -15,6 +15,7 @@
     "axios": "^1.16.1",
     "bootstrap": "^5.3.8",
     "bootstrap-icons": "^1.13.1",
+    "date-holidays": "^3.40.0",
     "git": "^0.1.5",
     "jspdf": "^4.2.1",
     "lucide-react": "^1.17.0",

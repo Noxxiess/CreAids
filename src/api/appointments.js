@@ -1,8 +1,16 @@
 import axios from "axios";
 
-const API_URL = import.meta.env.VITE_API_URL;
+const API_URL =
+  import.meta.env.VITE_API_URL;
 
-export async function rejectAppointmentApi(
+  function getCurrentUser()
+{
+  return JSON.parse(
+    localStorage.getItem("user")
+  );
+}
+
+  export async function rejectAppointmentApi(
   id,
   rejection_reason
 )
@@ -18,29 +26,14 @@ export async function rejectAppointmentApi(
   return response.data;
 }
 
-export async function rescheduleAppointmentApi(
-  id,
-  data
-)
+export async function rescheduleAppointmentApi(id, data) 
 {
-  const response =
-    await fetch(
-      `/api/appointments/${id}/reschedule`,
-      {
-        method: "PATCH",
+  const response = await axios.patch(
+    `${API_URL}/appointments/${id}/reschedule`,
+    data
+  );
 
-        headers: 
-        {
-          "Content-Type":
-            "application/json"
-        },
-
-        body:
-          JSON.stringify(data)
-      }
-    );
-
-  return response.json();
+  return response.data;
 }
 
 export const markServiceNotPerformedApi = async (id) => 
@@ -53,8 +46,7 @@ export const markServiceNotPerformedApi = async (id) =>
   return response.data;
 };
 
-export const markServicePerformedApi =
-async (id) => 
+export const markServicePerformedApi = async (id) => 
 {
   const response =
     await axios.patch(
@@ -64,7 +56,11 @@ async (id) =>
   return response.data;
 };
 
-export const addServiceToPaymentApi = async (appointmentId, serviceId) => 
+export const addServiceToPaymentApi =
+  async (
+    appointmentId,
+    serviceId
+  ) => 
 {
   const response =
     await axios.post(
@@ -78,8 +74,7 @@ export const addServiceToPaymentApi = async (appointmentId, serviceId) =>
   return response.data;
 };
 
-export const getServicesApi =
-async () => 
+export const getServicesApi = async () => 
 {
   const response =
     await axios.get(
@@ -99,11 +94,17 @@ export const reinstatePaymentApi = async (id) =>
   return response.data;
 };
 
-export const confirmDownpaymentApi = async (id) => 
+  
+
+export const confirmDownpaymentApi = async (id) =>
 {
   const response =
     await axios.patch(
-      `${API_URL}/appointments/${id}/confirm-downpayment`
+      `${API_URL}/appointments/${id}/confirm-downpayment`,
+      {
+        performed_by:
+          getCurrentUser()
+      }
     );
 
   return response.data;
@@ -150,8 +151,7 @@ export const getAppointmentServicesApi = async (appointmentId) =>
   return response.data;
 };
 
-  export const getPaymentsApi =
-async () => 
+export const getPaymentsApi = async () => 
 {
   const response =
     await axios.get(
@@ -180,8 +180,7 @@ export const getTreatmentStatsApi = async (period, clinic = "All") =>
     await axios.get(
       `${API_URL}/appointments/treatment-stats`,
       {
-        params: 
-        {
+        params: {
           period,
           clinic
         }
@@ -197,8 +196,7 @@ export const getAppointmentStatsApi = async (period, clinic = "All") =>
     await axios.get(
       `${API_URL}/appointments/stats`,
       {
-        params: 
-        {
+        params: {
           period,
           clinic
         }
@@ -208,20 +206,36 @@ export const getAppointmentStatsApi = async (period, clinic = "All") =>
   return response.data;
 };
 
-export const createAppointmentApi =
-async (data) => 
+import { supabase } from "../lib/supabase";
+
+export const createAppointmentApi = async (data) =>
 {
-  const response =
-    await axios.post(
-      `${API_URL}/appointments`,
-      data
-    );
+  const {
+    data: { session }
+  } =
+  await supabase.auth.getSession();
+
+  const response = await axios.post(
+    `${API_URL}/appointments`,
+    {
+      ...data,
+
+      performed_by:
+        getCurrentUser()
+    },
+    {
+      headers:
+      {
+        Authorization:
+        `Bearer ${session?.access_token}`
+      }
+    }
+  );    
 
   return response.data;
 };
 
-export const getAppointmentsApi =
-async () => 
+export const getAppointmentsApi = async () => 
 {
   const response =
     await axios.get(
@@ -231,22 +245,30 @@ async () =>
   return response.data;
 };
 
-export const updateAppointmentStatusApi = async (id, status) => 
+export const updateAppointmentStatusApi = async (id, status) =>
 {
-  const response = await axios.patch(
-    `${API_URL}/appointments/${id}/status`,
-    { status }
-  );
+  const response =
+    await axios.patch(
+      `${API_URL}/appointments/${id}/status`,
+      {
+        status,
+
+        performed_by:
+          getCurrentUser()
+      }
+    );
 
   return response.data;
-}
+};
 
-export async function getPatientLastVisitApi(patientId)
+export async function getPatientLastVisitApi(
+  patientId
+)
 {
   const response =
     await fetch(
-      `/api/appointments/patients/${patientId}/last-visit`
-    );
+  `${API_URL}/appointments/patients/${patientId}/last-visit`
+);
 
   return await response.json();
 };
@@ -267,6 +289,43 @@ export const getDentistEarningsApi = async (dentistId) =>
     await axios.get(
       `${API_URL}/appointments/dentists/${dentistId}/earnings`
     );
+
+  return response.data;
+};
+
+export async function getCancellationDetailsApi(
+  token
+)
+{
+  const response =
+    await axios.get(
+      `${API_URL}/appointments/cancel/${token}`
+    );
+
+  return response.data;
+}
+
+export async function cancelAppointmentByTokenApi(
+  token
+)
+{
+  const response =
+    await axios.patch(
+      `${API_URL}/appointments/cancel/${token}`,
+      {
+        performed_by:
+          getCurrentUser()
+      }
+    );
+
+  return response.data;
+}
+
+export const getDentistScheduleApi = async (dentistId) =>
+{
+  const response = await axios.get(
+    `${API_URL}/users/${dentistId}/schedule`
+  );
 
   return response.data;
 };

@@ -347,6 +347,44 @@
   box-shadow: inset 0 0 0 1.5px rgba(250, 19, 119, 0.3);
 }
 
+.calendar-cell.holiday
+{
+  background: #fff5f5;
+  border: 1px solid #fecaca;
+}
+
+.calendar-cell.holiday:hover
+{
+  background: #fee2e2;
+}
+
+.calendar-date
+{
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.holiday-badge
+{
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: white;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.holiday-name
+{
+  margin-top: 4px;
+  font-size: 10px;
+  line-height: 1.2;
+  color: #991b1b;
+  font-weight: 600;
+}
+
 .calendar-cell-dots
 {
   position: absolute;
@@ -882,6 +920,10 @@
   font-family: 'DM Sans', sans-serif;
 }
 
+/* ==========================================
+   MODAL BASE
+========================================== */
+
 .appointment-modal-overlay
 {
   position: fixed;
@@ -946,87 +988,6 @@
   transform: rotate(90deg);
 }
 
-.appt-modal-layout
-{
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 24px;
-  align-items: start;
-}
-
-.appt-modal-col-left,
-.appt-modal-col-right
-{
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.appt-modal-section
-{
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid #ede9f8;
-}
-
-.appt-modal-section:last-child
-{
-  border-bottom: none;
-  padding-bottom: 0;
-}
-
-.appt-modal-section-title
-{
-  font-size: 11px;
-  font-weight: 700;
-  color: #b0aac8;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-}
-
-.appt-modal-grid-2
-{
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px 20px;
-}
-
-.appt-modal-notes-text
-{
-  margin: 0;
-  font-size: 13px;
-  color: #444;
-  line-height: 1.5;
-}
-
-.appt-modal-status-card
-{
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid #ede9f8;
-}
-
-.appt-modal-status-card .appt-status-pill
-{
-  width: fit-content;
-  max-width: none;
-  white-space: nowrap;
-  font-size: 14px;
-  padding: 8px 16px;
-}
-
-.appt-modal-link-group
-{
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 4px;
-}
-
 .appt-detail-item
 {
   display: flex;
@@ -1049,39 +1010,6 @@
   color: #222;
   font-weight: 500;
   line-height: 1.3;
-}
-
-.appt-services-section
-{
-  grid-column: 1 / -1;
-  margin-top: 8px;
-  padding-top: 18px;
-  border-top: 1px solid #ede9f8;
-}
-
-.appt-services-list
-{
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-height: 220px;
-  overflow-y: auto;
-}
-
-.appt-service-item
-{
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 14px;
-  border: 1px solid #ede9f8;
-  border-radius: 10px;
-  background: #faf9fe;
-}
-
-.appt-service-item strong
-{
-  color: #FA1377;
 }
 
 .appt-status-pill
@@ -1146,28 +1074,6 @@
   font-size: 11px;
   font-weight: 600;
   margin-top: 2px;
-}
-
-.appt-receipt-link
-{
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #FA1377;
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: #fff0f6;
-  transition: 0.2s;
-}
-
-.appt-receipt-link:hover
-{
-  background: #ffd7e9;
-  text-decoration: none;
-  transform: translateX(2px);
 }
 
 .appointment-modal-actions
@@ -1455,28 +1361,560 @@
   color: #1d4ed8;
 }
 
-@media (max-width: 768px)
-{
-  .appointment-modal
-  {
-    width: 95vw;
-    padding: 18px;
-  }
-  .appt-modal-layout
-  {
+/* ==========================================
+   DENTCONNECT APPOINTMENT DETAILS
+   Single card, sections share one header color
+========================================== */
+
+.appointment-modal-overlay .dc-appointment-modal {
+  width: min(1050px, 94vw);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 20px 60px rgba(21, 14, 67, 0.2);
+}
+
+/* Header */
+.dc-appointment-modal > .appt-modal-header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 26px;
+  margin: 0;
+  background: #faf9fe;
+  border-bottom: 1px solid #ede9f8;
+}
+
+.dc-appointment-modal > .appt-modal-header h2 {
+  margin: 0;
+  font-family: 'Playfair Display', serif;
+  font-size: 20px;
+  font-weight: 800;
+  color: #150e43;
+}
+
+.dc-appointment-modal .appt-modal-close-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: #f0edf9;
+  color: #150e43;
+  cursor: pointer;
+}
+
+.dc-appointment-modal .appt-modal-close-x:hover {
+  transform: none;
+  background: #e6e1f5;
+}
+
+/* Scrollable body */
+.dc-appointment-modal .dc-appt-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px 24px;
+}
+
+/* One container */
+.dc-appointment-modal .dc-appt-card {
+  background: #fff;
+  border: 1px solid #eadff0;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.dc-appointment-modal .dc-appt-sections {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: #eadff0;
+}
+
+.dc-appointment-modal .dc-appt-section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: #fff;
+}
+
+.dc-appointment-modal .dc-appt-services {
+  grid-column: 1 / -1;
+}
+
+/* Section headers (same color for all) */
+.dc-appointment-modal .dc-appt-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  background: #fdeaf3;
+  border-bottom: 1px solid #f7d4e6;
+}
+
+.dc-appointment-modal .dc-appt-heading i {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: #fff;
+  color: #e6197a;
+  font-size: 15px;
+}
+
+.dc-appointment-modal .dc-appt-heading h3 {
+  margin: 0;
+  font-family: 'Playfair Display', serif;
+  font-size: 16px;
+  font-weight: 800;
+  color: #150e43;
+}
+
+/* Section content */
+.dc-appointment-modal .dc-appt-content {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 18px;
+}
+
+.dc-appointment-modal .dc-appt-fields-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 18px 16px;
+}
+
+.dc-appointment-modal .appt-detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.dc-appointment-modal .appt-detail-label {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: #948daf;
+}
+
+.dc-appointment-modal .appt-detail-value {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #150e43;
+  overflow-wrap: anywhere;
+}
+
+.dc-appointment-modal .dc-appt-capitalize {
+  text-transform: capitalize;
+}
+
+/* Guest badge */
+.dc-appointment-modal .appt-guest-badge {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 7px 12px;
+  border-radius: 20px;
+  background: #f0edf9;
+  color: #62558b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Status and notes */
+.dc-appointment-modal .appt-status-pill {
+  align-self: flex-start;
+  width: fit-content;
+  max-width: none;
+  white-space: nowrap;
+  padding: 9px 16px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.dc-appointment-modal .dc-appt-notes {
+  margin: 0;
+  color: #150e43;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* Payment links */
+.dc-appointment-modal .dc-appt-payment-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 3px;
+}
+
+.dc-appointment-modal .dc-appt-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 13px;
+  border: 1px solid #f8c8e1;
+  border-radius: 9px;
+  background: #fff0f8;
+  color: #e60073;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.dc-appointment-modal .dc-appt-link:hover {
+  background: #ffe0ef;
+  text-decoration: none;
+}
+
+/* Services */
+.dc-appointment-modal .dc-appt-services .dc-appt-content {
+  gap: 8px;
+}
+
+.dc-appointment-modal .dc-appt-service-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 13px 15px;
+  border: 1px solid #ede9f8;
+  border-radius: 10px;
+  background: #fff;
+  color: #150e43;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dc-appointment-modal .dc-appt-service-row strong {
+  color: #fa1377;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.dc-appointment-modal .dc-appt-empty {
+  margin: 0;
+  padding: 12px;
+  text-align: center;
+  color: #948daf;
+  font-size: 13px;
+}
+
+/* Footer */
+.dc-appointment-modal > .dc-appt-actions {
+  position: static;
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: stretch;
+  gap: 10px;
+  margin: 0;
+  padding: 15px 24px;
+  border-top: 1px solid #ede9f8;
+  background: #faf9fe;
+}
+
+.dc-appointment-modal > .dc-appt-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  flex: 1 1 150px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.3;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.dc-appointment-modal > .dc-appt-actions button i {
+  font-size: 15px;
+  flex-shrink: 0;
+}
+
+/* Pastel footer button colors */
+.dc-appointment-modal > .dc-appt-actions .btn-done,
+.dc-appointment-modal > .dc-appt-actions .btn-confirm-payment {
+  background: #e0f7e9;
+  color: #177a40;
+  border: 1px solid #c8efd8;
+}
+
+.dc-appointment-modal > .dc-appt-actions .btn-no-show {
+  background: #fff3d8;
+  color: #9a6100;
+  border: 1px solid #ffe5a8;
+}
+
+.dc-appointment-modal > .dc-appt-actions .btn-cancel-b,
+.dc-appointment-modal > .dc-appt-actions .btn-reject-booking {
+  background: #ffe8eb;
+  color: #c62828;
+  border: 1px solid #ffd3da;
+}
+
+.dc-appointment-modal > .dc-appt-actions .btn-reschedule,
+.dc-appointment-modal > .dc-appt-actions .btn-incomplete {
+  background: #eeebff;
+  color: #43358f;
+  border: 1px solid #e0dafc;
+}
+
+.dc-appointment-modal > .dc-appt-actions button:hover {
+  filter: brightness(0.97);
+  transform: none;
+}
+
+/* Responsive */
+@media (max-width: 720px) {
+  .dc-appointment-modal .dc-appt-sections {
     grid-template-columns: 1fr;
-    gap: 24px;
   }
-  .appt-modal-grid-2
-  {
+
+  .dc-appointment-modal .dc-appt-body {
+    padding: 14px;
+  }
+
+  .dc-appointment-modal > .dc-appt-actions {
+    padding: 12px 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .dc-appointment-modal .dc-appt-fields-grid {
     grid-template-columns: 1fr;
   }
-  .appt-modal-header h2
-  {
-    font-size: 24px;
+
+  .dc-appointment-modal > .dc-appt-actions button {
+    flex-basis: 100%;
   }
-  .appt-detail-value
-  {
-    font-size: 13px;
-  }
+}
+
+/* ==========================================
+   DENTCONNECT RESCHEDULE MODAL
+========================================== */
+
+.dc-reschedule-modal {
+  width: min(480px, 94vw);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #ffffff;
+  border-radius: 18px;
+  box-shadow: 0 22px 65px rgba(30, 25, 65, 0.22);
+  font-family: "DM Sans", sans-serif;
+}
+
+.dc-reschedule-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 23px 26px;
+  background: #f5f0ff;
+  border-bottom: 1px solid #e9dff7;
+}
+
+.dc-reschedule-heading {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.dc-reschedule-icon {
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: #fce5f2;
+  color: #d52c87;
+  font-size: 21px;
+}
+
+.dc-reschedule-heading h2 {
+  margin: 0;
+  color: #272044;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 21px;
+  font-weight: 500;
+}
+
+.dc-reschedule-heading p {
+  margin: 5px 0 0;
+  color: #817b91;
+  font-size: 12px;
+}
+
+.dc-reschedule-close {
+  border: none;
+  background: transparent;
+  color: #827b94;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.dc-reschedule-body {
+  display: flex;
+  flex-direction: column;
+  gap: 23px;
+  padding: 25px 26px;
+}
+
+.dc-reschedule-current {
+  padding: 17px;
+  border: 1px solid #eee5fa;
+  border-radius: 12px;
+  background: #faf8ff;
+}
+
+.dc-reschedule-section-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  color: #7a5c9c;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.dc-reschedule-current-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+}
+
+.dc-reschedule-current-grid div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.dc-reschedule-current-grid small {
+  color: #898397;
+  font-size: 11px;
+}
+
+.dc-reschedule-current-grid strong {
+  color: #302b46;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dc-reschedule-field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.dc-reschedule-field label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #403751;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dc-reschedule-field label i {
+  color: #d52c87;
+}
+
+.dc-reschedule-field input,
+.dc-reschedule-field select {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 11px 13px;
+  border: 1px solid #ded2ed;
+  border-radius: 9px;
+  outline: none;
+  background: #fff;
+  color: #393149;
+  font: inherit;
+  font-size: 13px;
+}
+
+.dc-reschedule-field input:focus,
+.dc-reschedule-field select:focus {
+  border-color: #d52c87;
+  box-shadow: 0 0 0 3px rgba(213, 44, 135, 0.1);
+}
+
+.dc-reschedule-field select:disabled {
+  background: #f5f3f8;
+  color: #a49dac;
+}
+
+.dc-reschedule-empty {
+  margin: 0;
+  color: #ba5478;
+  font-size: 12px;
+}
+
+.dc-reschedule-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 11px;
+  padding: 18px 26px;
+  border-top: 1px solid #eee5f7;
+  background: #faf8ff;
+}
+
+.dc-reschedule-cancel,
+.dc-reschedule-save {
+  padding: 11px 19px;
+  border-radius: 9px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dc-reschedule-cancel {
+  border: 1px solid #ddd4e9;
+  background: #fff;
+  color: #6c607e;
+}
+
+.dc-reschedule-save {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background: #d52c87;
+  color: #fff;
+}
+
+.dc-reschedule-save:hover:not(:disabled) {
+  background: #b92070;
+}
+
+.dc-reschedule-save:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
