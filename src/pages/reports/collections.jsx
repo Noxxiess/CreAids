@@ -2,18 +2,17 @@ import { useEffect, useState } from "react";
 import "../../styles/collections.css";
 import { getCollectionsReportApi } from "../../api/reports";
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = 10;
 
 function Collections()
 {
   const [filters, setFilters] = useState({
+    patient: "",
     associates: "All Associates",
     clinic: "All Clinics",
-    laboratory: "All Laboratories",
     paymentType: "All Payment Types",
     from: "",
     to: "",
-    patient: "",
   });
 
   const [rows, setRows] = useState([]);
@@ -63,13 +62,7 @@ function Collections()
       {
         pages.push(<span key={`e-${page}`} className="col-page-ellipsis">…</span>);
       }
-      pages.push(
-        <button
-          key={page}
-          className={`col-page-btn${currentPage === page ? " col-page-active" : ""}`}
-          onClick={() => setCurrentPage(page)}
-        >{page}</button>
-      );
+      pages.push(<button key={page} className={`col-page-btn${currentPage === page ? " col-page-active" : ""}`} onClick={() => setCurrentPage(page)}>{page}</button>);
       prev = page;
     }
 
@@ -87,6 +80,10 @@ function Collections()
       <div className="col-page-container">
         <div className="col-filter-container">
           <div className="col-filter-row">
+            <div className="col-filter-group col-filter-grow">
+              <span className="col-filter-label">Patient</span>
+              <input type="text" placeholder="Search here…" value={filters.patient} onChange={(e) => setFilters({ ...filters, patient: e.target.value })} />
+            </div>
             <div className="col-filter-group">
               <span className="col-filter-label">Associates</span>
               <select value={filters.associates} onChange={(e) => setFilters({ ...filters, associates: e.target.value })}>
@@ -99,12 +96,6 @@ function Collections()
                 <option>All Clinics</option>
                 <option>Hagonoy</option>
                 <option>Paombong</option>
-              </select>
-            </div>
-            <div className="col-filter-group">
-              <span className="col-filter-label">Laboratory</span>
-              <select value={filters.laboratory} onChange={(e) => setFilters({ ...filters, laboratory: e.target.value })}>
-                <option>All Laboratories</option>
               </select>
             </div>
             <div className="col-filter-group">
@@ -127,17 +118,12 @@ function Collections()
               <span className="col-filter-label">Date To</span>
               <input type="date" value={filters.to} onChange={(e) => setFilters({ ...filters, to: e.target.value })} />
             </div>
-            <div className="col-filter-group col-filter-grow">
-              <span className="col-filter-label">Patient</span>
-              <input type="text" placeholder="Search here…" value={filters.patient} onChange={(e) => setFilters({ ...filters, patient: e.target.value })} />
-            </div>
             <button className="col-btn-show" onClick={loadCollections}>Show Report</button>
             <button className="col-btn-export">Export Report ▾</button>
           </div>
         </div>
         <div className="col-meta-row">
-          <span className="col-meta-item">Total Amount: <strong>₱ {Number(totalAmount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></span>
-          <span className="col-meta-item">Rows Count: <strong>{rowsCount}</strong></span>
+          <span className="col-meta-item">Total Collected: <strong>₱ {Number(totalAmount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></span>
         </div>
         <div className="col-table-wrap">
           <div className="col-th">
@@ -147,7 +133,6 @@ function Collections()
             <span>Payment Type</span>
             <span>Reference #</span>
             <span>Amount</span>
-            <span>Remarks</span>
           </div>
           {visibleRows.length === 0
             ? <div className="col-empty">No records found</div>
@@ -158,8 +143,7 @@ function Collections()
                 <span>{row.clinic}</span>
                 <span>{row.paymentType}</span>
                 <span>{row.referenceNo}</span>
-                <span>₱ {Number(row.amount || 0).toLocaleString()}</span>
-                <span>{row.remarks ?? "—"}</span>
+                <span>₱ {Number(row.amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
               </div>
             ))
           }
@@ -171,9 +155,9 @@ function Collections()
               : "No records"}
           </span>
           <div className="col-page-controls">
-            <button className={`col-page-btn${currentPage === 1 ? " col-page-disabled" : ""}`} onClick={() => currentPage > 1 && setCurrentPage(currentPage - 1)}disabled={currentPage === 1}>‹</button>
+            <button className={`col-page-btn${currentPage === 1 ? " col-page-disabled" : ""}`} onClick={() => currentPage > 1 && setCurrentPage(currentPage - 1)} disabled={currentPage === 1}>‹</button>
             {renderPagination()}
-            <button className={`col-page-btn${currentPage >= totalPages ? " col-page-disabled" : ""}`} onClick={() => currentPage < totalPages && setCurrentPage(currentPage + 1)}disabled={currentPage >= totalPages}>›</button>
+            <button className={`col-page-btn${currentPage >= totalPages ? " col-page-disabled" : ""}`} onClick={() => currentPage < totalPages && setCurrentPage(currentPage + 1)} disabled={currentPage >= totalPages}>›</button>
           </div>
         </div>
       </div>

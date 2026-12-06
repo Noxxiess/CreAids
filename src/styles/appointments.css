@@ -1,10 +1,11 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap");
 .appoint-root
 {
   padding: 24px;
-  background: var(--bg);
+  background: #f4f2ff;
   min-height: 100vh;
   box-sizing: border-box;
-  font-family: var(--font);
+  font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
 .appoint-page-header
 {
@@ -15,28 +16,28 @@
 }
 .appoint-page-header h2
 {
-  font-family: var(--font-heading);
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
   font-size: 1.6rem;
   font-weight: 700;
-  color: var(--text);
+  color: #150e43;
   margin: 0;
 }
 .appoint-page-container
 {
-  background: var(--surface);
+  background: #ffffff;
   border-radius: 16px;
   padding: 20px;
   box-shadow: 0 4px 24px rgba(21,14,67,0.08);
-  border: 1px solid var(--border);
+  border: 1px solid #ebe8f7;
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 .appoint-filter-container
 {
-  background: var(--surface2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  background: #faf9ff;
+  border: 1px solid #ebe8f7;
+  border-radius: 12px;
   padding: 14px 16px;
   display: flex;
   flex-direction: column;
@@ -67,8 +68,8 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--text-muted);
-  font-family: var(--font);
+  color: #6e6a8a;
+  font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   white-space: nowrap;
 }
 .appoint-filter-group input,
@@ -76,21 +77,21 @@
 {
   height: 36px;
   padding: 0 12px;
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-xs);
-  font-family: var(--font);
+  border: 1.5px solid #ebe8f7;
+  border-radius: 8px;
+  font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   font-size: 0.82rem;
   font-weight: 500;
-  color: var(--text);
-  background: var(--surface);
+  color: #150e43;
+  background: #ffffff;
   outline: none;
   cursor: pointer;
-  transition: border-color var(--transition), box-shadow var(--transition);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .appoint-filter-group input:focus,
 .appoint-filter-group select:focus
 {
-  border-color: var(--primary);
+  border-color: #fa1377;
   box-shadow: 0 0 0 3px rgba(250,19,119,0.06);
 }
 .appoint-btn-show
@@ -99,51 +100,30 @@
   align-self: flex-end;
   height: 36px;
   padding: 0 18px;
-  background: linear-gradient(135deg, var(--primary), #d40b62);
-  color: #fff;
+  background: linear-gradient(135deg, #fa1377, #d40b62);
+  color: #ffffff;
   border: none;
-  border-radius: var(--radius-xs);
-  font-family: var(--font);
+  border-radius: 8px;
+  font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: all var(--transition);
+  transition: all 0.2s ease;
 }
 .appoint-btn-show:hover
 {
   box-shadow: 0 6px 16px rgba(250,19,119,0.35);
   transform: translateY(-1px);
 }
-.appoint-meta-row
-{
-  display: flex;
-  gap: 24px;
-  align-items: center;
-  padding: 12px 16px;
-  background: var(--surface2);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-}
-.appoint-meta-item
-{
-  font-size: 0.82rem;
-  color: var(--text-muted);
-  font-family: var(--font);
-}
-.appoint-meta-item strong
-{
-  color: var(--text);
-  font-weight: 700;
-}
 .appoint-table-wrap
 {
-  border-radius: var(--radius);
-  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  border: 1.5px solid #ebe8f7;
   overflow: hidden;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
-  background: var(--surface);
+  background: #ffffff;
 }
 .appoint-th,
 .appoint-td
@@ -152,7 +132,7 @@
   grid-template-columns: 1.6fr 1.8fr 1fr 1.2fr 2fr 1fr;
   padding: 10px 16px;
   align-items: center;
-  font-family: var(--font);
+  font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   gap: 8px;
   min-width: 0;
 }
@@ -162,16 +142,16 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.8px;
-  color: var(--text-light);
-  background: var(--surface2);
-  border-bottom: 1.5px solid var(--border);
+  color: #a9a5c0;
+  background: #faf9ff;
+  border-bottom: 1.5px solid #ebe8f7;
 }
 .appoint-td
 {
   font-size: 13px;
-  color: var(--text);
-  border-top: 1px solid var(--border);
-  transition: background var(--transition);
+  color: #150e43;
+  border-top: 1px solid #ebe8f7;
+  transition: background 0.2s ease;
 }
 .appoint-th span,
 .appoint-td span
@@ -182,15 +162,15 @@
 }
 .appoint-td:hover
 {
-  background: var(--surface2);
+  background: #faf9ff;
 }
 .appoint-empty
 {
   padding: 32px 16px;
   text-align: center;
   font-size: 0.82rem;
-  color: var(--text-light);
-  font-family: var(--font);
+  color: #a9a5c0;
+  font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
 .appoint-badge
 {
@@ -232,8 +212,8 @@
 .appoint-page-info
 {
   font-size: 0.75rem;
-  color: var(--text-muted);
-  font-family: var(--font);
+  color: #6e6a8a;
+  font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
 .appoint-page-controls
 {
@@ -246,28 +226,28 @@
   height: 30px;
   min-width: 30px;
   padding: 0 6px;
-  border: 1.5px solid var(--border);
+  border: 1.5px solid #ebe8f7;
   border-radius: 7px;
   background: transparent;
-  color: var(--text);
+  color: #150e43;
   font-size: 13px;
   font-weight: 500;
-  font-family: var(--font);
+  font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background var(--transition), border-color var(--transition);
+  transition: background 0.2s ease, border-color 0.2s ease;
 }
 .appoint-page-btn:hover:not(.appoint-page-active):not(.appoint-page-disabled)
 {
-  background: var(--surface2);
-  border-color: var(--border);
+  background: #faf9ff;
+  border-color: #ebe8f7;
 }
 .appoint-page-active
 {
-  background: linear-gradient(135deg, var(--primary), #d40b62);
-  color: #fff;
+  background: linear-gradient(135deg, #fa1377, #d40b62);
+  color: #ffffff;
   border-color: transparent;
   box-shadow: 0 2px 8px rgba(250,19,119,0.3);
 }
@@ -279,8 +259,8 @@
 .appoint-page-ellipsis
 {
   font-size: 13px;
-  color: var(--text-muted);
-  font-family: var(--font);
+  color: #6e6a8a;
+  font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   padding: 0 4px;
 }
 @media (max-width: 768px)
@@ -296,12 +276,6 @@
     min-width: unset;
     flex: unset;
     width: 100%;
-  }
-  .appoint-meta-row
-  {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
   }
   .appoint-pagination
   {

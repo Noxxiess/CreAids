@@ -1,31 +1,32 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import "bootstrap-icons/font/bootstrap-icons.css";
 import "../styles/newpatient.css";
 import { supabase } from "../lib/supabase";
 
 const PERSONAL_REQUIRED = [
-  { name: "lastname",     label: "Last Name" },
-  { name: "firstname",   label: "First Name" },
-  { name: "birthdate",   label: "Birthdate" },
-  { name: "sex",         label: "Sex" },
-  { name: "mobile",      label: "Mobile No." },
-  { name: "homeAddress", label: "Home Address" },
-  { name: "nationality", label: "Nationality" },
-  { name: "religion",    label: "Religion" },
+  { name: "lastname", label: "Last Name" },
+  { name: "firstname", label: "First Name" },
+  { name: "birthdate", label: "Birthdate" },
+  { name: "sex", label: "Sex" },
   { name: "civilStatus", label: "Civil Status" },
-  { name: "occupation",  label: "Occupation" },
-  { name: "email",       label: "Email" },
+  { name: "religion", label: "Religion" },
+  { name: "nationality", label: "Nationality" },
+  { name: "homeAddress", label: "Home Address" },
+  { name: "mobile", label: "Mobile No." },
+  { name: "email", label: "Email" },
+  { name: "occupation", label: "Occupation" },
 ];
 
 const GUARDIAN_REQUIRED = [
-  { name: "fatherName",    label: "Father's Name" },
-  { name: "motherName",    label: "Mother's Name" },
   { name: "physicianName", label: "Physician's Name" },
+  { name: "fatherName", label: "Father's Name" },
+  { name: "motherName", label: "Mother's Name" },
 ];
 
 const MEDICAL_REQUIRED = [
   { name: "lastDentalVisit", label: "Last Dental Visit" },
-  { name: "goodHealth",      label: "Question 1 (Good Health)" },
-  { name: "bleedingTime",    label: "Bleeding Time" },
+  { name: "goodHealth", label: "Question 1 (Good Health)" },
+  { name: "bleedingTime", label: "Bleeding Time" },
 ];
 
 const MEDICAL_CONDITIONS = [
@@ -49,7 +50,26 @@ const DENTAL_HABITS = [
   "Teeth Grinding", "Nail Biting", "Mouth Breathing",
 ];
 
-const EMPTY_PERSONAL = 
+const ALLERGY_OPTIONS = [
+  { name: "allergyLocalAnesthetic", label: "Local Anesthetic" },
+  { name: "allergyLatex", label: "Latex" },
+  { name: "allergyAspirin", label: "Aspirin" },
+  { name: "allergyPenicillinAntibiotics", label: "Penicillin / Antibiotics" },
+  { name: "allergySulfaDrugs", label: "Sulfa Drugs" },
+];
+
+const OTHER_MEDICAL_FIELDS = [
+  { label: "Previous Hospitalizations", name: "previousHospitalizations" },
+  { label: "Prescribed Medications", name: "prescribedMedications" },
+  { label: "Allergies to Medications", name: "allergies" },
+  { label: "Family Medical Problems", name: "familyMedicalProblems" },
+  { label: "Other Medical Concerns", name: "otherMedicalConcerns" },
+  { label: "Medical Alert", name: "medicalAlert" },
+];
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const EMPTY_PERSONAL =
 {
   lastname: "", firstname: "", middlename: "", suffix: "", nickname: "",
   birthdate: "", age: "", sex: "", religion: "", nationality: "",
@@ -60,7 +80,7 @@ const EMPTY_PERSONAL =
   guardianNameMinor: "", guardianOccupationMinor: "",
 };
 
-const EMPTY_GUARDIAN = 
+const EMPTY_GUARDIAN =
 {
   fatherName: "", fatherOccupation: "", fatherEmployer: "", fatherContact: "",
   motherName: "", motherOccupation: "", motherEmployer: "", motherContact: "",
@@ -69,7 +89,7 @@ const EMPTY_GUARDIAN =
   physicianOfficeAddress: "", physicianOfficeNumber: "",
 };
 
-const EMPTY_MEDICAL = 
+const EMPTY_MEDICAL =
 {
   lastDentalVisit: "",
   previousHospitalizations: "", prescribedMedications: "",
@@ -88,662 +108,733 @@ const EMPTY_MEDICAL =
   conditions: [], habits: [], patientDiet: "",
 };
 
-function NewPatient() 
+function computeAge(birthdate)
 {
-  const [step, setStep]                       = useState(0);
-  const [isMinor, setIsMinor]                 = useState(false);
-  const [validationError, setValidationError] = useState("");
-  const [photo, setPhoto]                     = useState(null);
-  const [showCamera, setShowCamera]           = useState(false);
-
-  const [personal, setPersonal] = useState({ ...EMPTY_PERSONAL });
-  const [guardian, setGuardian] = useState({ ...EMPTY_GUARDIAN });
-  const [medical, setMedical]   = useState({ ...EMPTY_MEDICAL });
-
-  const stepLabels         = isMinor ? ["Personal", "Guardian", "Medical"] : ["Personal", "Medical"];
-  const activeDisplayIndex = isMinor ? step : (step === 0 ? 0 : 1);
-
-  const handleChange = (e) =>
-    setPersonal({ ...personal, [e.target.name]: e.target.value });
-
-  const handleGuardianChange = (e) =>
-    setGuardian({ ...guardian, [e.target.name]: e.target.value });
-
-  const handleMedicalChange = (e) => 
+  if (!birthdate)
   {
-    const { name, value, type, checked } = e.target;
-    setMedical({ ...medical, [name]: type === "checkbox" ? checked : value });
-  };
-
-  const toggleCondition = (condition) =>
-    setMedical((prev) => (
-    {
-      ...prev,
-      conditions: prev.conditions.includes(condition)
-        ? prev.conditions.filter((c) => c !== condition)
-        : [...prev.conditions, condition],
-    }));
-
-  const toggleHabit = (habit) =>
-    setMedical((prev) => (
-    {
-      ...prev,
-      habits: prev.habits?.includes(habit)
-        ? prev.habits.filter((h) => h !== habit)
-        : [...(prev.habits || []), habit],
-    }));
-
-  const validateFields = (fields, state) => 
-  {
-    for (const field of fields) 
-    {
-      const val = state[field.name];
-
-      if (!val || (typeof val === "string" && val.trim() === "")) 
-      {
-        return `${field.label} is required.`;
-      }
-    }
     return "";
-  };
+  }
 
-  const validatePersonal = () => validateFields(PERSONAL_REQUIRED, personal);
-  const validateGuardian = () => validateFields(GUARDIAN_REQUIRED, guardian);
-  const validateMedical  = () => validateFields(MEDICAL_REQUIRED, medical);
+  const [year, month, day] = birthdate.split("-").map(Number);
 
-  const goNext = () => 
+  const today = new Date();
+
+  let age = today.getFullYear() - year;
+
+  const hadBirthday = today.getMonth() + 1 > month || (today.getMonth() + 1 === month && today.getDate() >= day);
+
+  if (!hadBirthday)
   {
-    setValidationError("");
+    age -= 1;
+  }
 
-    if (step === 0) 
-    {
-      const err = validatePersonal();
-      if (err) 
-      {
-        setValidationError(err);
-        return;
-      }
-      setStep(isMinor ? 1 : 2);
-    } 
-    else if (step === 1) 
-    {
-      const err = validateGuardian();
-      if (err) 
-      {
-        setValidationError(err);
-        return;
-      }
-      setStep(2);
-    }
-  };
+  return age >= 0 ? String(age) : "";
+}
 
-  const goPrev = () => 
-  {
-    setValidationError("");
-    if (step === 2) setStep(isMinor ? 1 : 0);
-    else if (step === 1) setStep(0);
-  };
+function todayString()
+{
+  const now = new Date();
 
-  const resetForm = () => 
-  {
-    setPersonal({ ...EMPTY_PERSONAL });
-    setGuardian({ ...EMPTY_GUARDIAN });
-    setMedical({ ...EMPTY_MEDICAL });
-    setStep(0);
-    setIsMinor(false);
-    setPhoto(null);
-    setValidationError("");
-  };
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
 
-  const handleSubmit = async () => 
-  {
-    const err = validateMedical();
-    if (err) 
-    {
-      setValidationError(err);
-      return;
-    }
+function Section({ icon, title, tone = "pink", children })
+{
+  return (
+    <section className="np-section">
+      <div className={`np-section-heading ${tone}`}>
+        <i className={`bi ${icon}`}></i>
+        <h3>{title}</h3>
+      </div>
+      <div className="np-section-content">{children}</div>
+    </section>
+  );
+}
 
-    try 
-    {
-      const { data, error } = await supabase
-        .from("users")
-        .insert([
-        {
-          first_name:     personal.firstname,
-          middle_name:    personal.middlename,
-          last_name:      personal.lastname,
-          email:          personal.email,
-          contact_number: personal.mobile,
-          address:        personal.homeAddress,
-          role:           "patient",
-          password:       "default123",
-        }])
-        .select();
+function Field({ label, required, className = "", children })
+{
+  return (
+    <div className={`np-field ${className}`}>
+      <label>{label}{required && <span className="req">*</span>}</label>
+      {children}
+    </div>
+  );
+}
 
-      if (error) 
-      {
-        console.error("Insert error:", error);
-        alert(error.message);
-        return;
-      }
-
-      console.log("Inserted:", data);
-      alert("Patient successfully added!");
-      resetForm();
-    } 
-    catch (err) 
-    {
-      console.error("Full error:", err);
-      alert(err.message);
-    }
-  };
-
-  useEffect(() => 
-  {
-    if (showCamera) 
-    {
-      navigator.mediaDevices.getUserMedia({ video: true })
-        .then((stream) => 
-        {
-          const video = document.getElementById("video");
-          if (video) video.srcObject = stream;
-        })
-        .catch(() => 
-        {
-          alert("Camera access denied");
-          setShowCamera(false);
-        });
-    }
-  }, [showCamera]);
-
-  const stopCamera = () => 
-  {
-    const video = document.getElementById("video");
-    if (video?.srcObject) video.srcObject.getTracks().forEach((t) => t.stop());
-  };
-
-  const capturePhoto = () => 
-  {
-    const video  = document.getElementById("video");
-    const canvas = document.createElement("canvas");
-    canvas.width  = video.videoWidth;
-    canvas.height = video.videoHeight;
-    canvas.getContext("2d").drawImage(video, 0, 0);
-    setPhoto(canvas.toDataURL("image/png"));
-    stopCamera();
-    setShowCamera(false);
-  };
-
-  const YesNoField = ({ label, name, value, subField, subName, subValue }) => (
+function YesNoField({ label, name, value, onChange, subField, subName, subValue })
+{
+  return (
     <div className="yesno-row">
       <span className="yesno-label">{label}</span>
       <div className="yesno-options">
-        <label>
-          <input type="radio" name={name} value="yes" checked={value === "yes"} onChange={handleMedicalChange} /> Yes
-        </label>
-        <label>
-          <input type="radio" name={name} value="no" checked={value === "no"} onChange={handleMedicalChange} /> No
-        </label>
+        <label className={`yesno-pill ${value === "yes" ? "selected" : ""}`}><input type="radio" name={name} value="yes" checked={value === "yes"} onChange={onChange} />Yes</label>
+        <label className={`yesno-pill ${value === "no" ? "selected" : ""}`}><input type="radio" name={name} value="no" checked={value === "no"} onChange={onChange} />No</label>
       </div>
+
       {subField && value === "yes" && (
         <div className="yesno-subfield-wrap">
-          <input className="yesno-subfield" name={subName} placeholder={subField} value={subValue || ""}  onChange={(e) => setMedical({ ...medical, [subName]: e.target.value })} />
+          <input className="yesno-subfield" name={subName} placeholder={subField} value={subValue || ""} onChange={onChange} />
         </div>
       )}
     </div>
   );
+}
+
+function NewPatient()
+{
+  const [step, setStep] = useState(0);
+  const [isMinor, setIsMinor] = useState(false);
+  const [validationError, setValidationError] = useState("");
+  const [photo, setPhoto] = useState(null);
+  const [showCamera, setShowCamera] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const [personal, setPersonal] = useState({ ...EMPTY_PERSONAL });
+  const [guardian, setGuardian] = useState({ ...EMPTY_GUARDIAN });
+  const [medical, setMedical] = useState({ ...EMPTY_MEDICAL });
+
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
+  const fileInputRef = useRef(null);
+  const pageTopRef = useRef(null);
+
+  const stepLabels = isMinor ? ["Personal", "Guardian", "Medical"] : ["Personal", "Medical"];
+
+  const activeDisplayIndex = isMinor ? step : (step === 0 ? 0 : 1);
+
+  const isFemale = personal.sex === "female";
+
+  function handleChange(e)
+  {
+    const { name, value } = e.target;
+
+    if (name === "birthdate")
+    {
+      setPersonal((prev) => ({ ...prev, birthdate: value, age: computeAge(value) }));
+
+      return;
+    }
+
+    setPersonal((prev) => ({ ...prev, [name]: value }));
+  }
+
+  function handleGuardianChange(e)
+  {
+    const { name, value } = e.target;
+
+    setGuardian((prev) => ({ ...prev, [name]: value }));
+  }
+
+  function handleMedicalChange(e)
+  {
+    const { name, value, type, checked } = e.target;
+
+    setMedical((prev) => ({ ...prev, [name]: type === "checkbox" ? checked : value }));
+  }
+
+  function toggleListItem(listName, item)
+  {
+    setMedical((prev) =>
+    {
+      const list = prev[listName] || [];
+
+      return {
+        ...prev,
+        [listName]: list.includes(item) ? list.filter((x) => x !== item) : [...list, item],
+      };
+    });
+  }
+
+  function validateFields(fields, state)
+  {
+    for (const field of fields)
+    {
+      const val = state[field.name];
+
+      if (!val || (typeof val === "string" && val.trim() === ""))
+      {
+        return `${field.label} is required.`;
+      }
+    }
+
+    return "";
+  }
+
+  function validatePersonal()
+  {
+    const err = validateFields(PERSONAL_REQUIRED, personal);
+
+    if (err)
+    {
+      return err;
+    }
+
+    if (!EMAIL_PATTERN.test(personal.email.trim()))
+    {
+      return "Please enter a valid email address.";
+    }
+
+    if (personal.birthdate > todayString())
+    {
+      return "Birthdate cannot be in the future.";
+    }
+
+    return "";
+  }
+
+  function scrollToTop()
+  {
+    pageTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function showError(message)
+  {
+    setValidationError(message);
+  }
+
+  function goNext()
+  {
+    setValidationError("");
+
+    if (step === 0)
+    {
+      const err = validatePersonal();
+
+      if (err)
+      {
+        showError(err);
+
+        return;
+      }
+
+      setStep(isMinor ? 1 : 2);
+
+      scrollToTop();
+    }
+    else if (step === 1)
+    {
+      const err = validateFields(GUARDIAN_REQUIRED, guardian);
+
+      if (err)
+      {
+        showError(err);
+
+        return;
+      }
+
+      setStep(2);
+
+      scrollToTop();
+    }
+  }
+
+  function goPrev()
+  {
+    setValidationError("");
+
+    if (step === 2)
+    {
+      setStep(isMinor ? 1 : 0);
+    }
+    else if (step === 1)
+    {
+      setStep(0);
+    }
+
+    scrollToTop();
+  }
+
+  function resetForm()
+  {
+    setPersonal({ ...EMPTY_PERSONAL });
+
+    setGuardian({ ...EMPTY_GUARDIAN });
+
+    setMedical({ ...EMPTY_MEDICAL });
+
+    setStep(0);
+
+    setIsMinor(false);
+
+    setPhoto(null);
+
+    setValidationError("");
+
+    scrollToTop();
+  }
+
+  function handleClear()
+  {
+    if (window.confirm("Clear everything entered on this form?"))
+    {
+      resetForm();
+    }
+  }
+
+  async function handleSubmit()
+  {
+    const err = validateFields(MEDICAL_REQUIRED, medical);
+
+    if (err)
+    {
+      showError(err);
+
+      return;
+    }
+
+    setSaving(true);
+
+    try
+    {
+      const { error } = await supabase
+        .from("users")
+        .insert([
+          {
+            first_name: personal.firstname,
+            middle_name: personal.middlename,
+            last_name: personal.lastname,
+            email: personal.email,
+            contact_number: personal.mobile,
+            address: personal.homeAddress,
+            role: "patient",
+            password: "default123",
+          },
+        ])
+        .select();
+
+      if (error)
+      {
+        console.error(error);
+
+        showError(error.message);
+
+        return;
+      }
+
+      alert("Patient successfully added!");
+
+      resetForm();
+    }
+    catch (error)
+    {
+      console.error(error);
+
+      showError(error.message);
+    }
+    finally
+    {
+      setSaving(false);
+    }
+  }
+
+  function stopCamera()
+  {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+
+    streamRef.current = null;
+  }
+
+  function closeCamera()
+  {
+    stopCamera();
+
+    setShowCamera(false);
+  }
+
+  function capturePhoto()
+  {
+    const video = videoRef.current;
+
+    if (!video)
+    {
+      return;
+    }
+
+    const canvas = document.createElement("canvas");
+
+    canvas.width = video.videoWidth;
+
+    canvas.height = video.videoHeight;
+
+    canvas.getContext("2d").drawImage(video, 0, 0);
+
+    setPhoto(canvas.toDataURL("image/png"));
+
+    closeCamera();
+  }
+
+  function handlePhotoUpload(e)
+  {
+    const file = e.target.files?.[0];
+
+    if (file)
+    {
+      setPhoto(URL.createObjectURL(file));
+    }
+
+    e.target.value = "";
+  }
+
+  useEffect(() =>
+  {
+    if (!showCamera)
+    {
+      return;
+    }
+
+    let cancelled = false;
+
+    navigator.mediaDevices.getUserMedia({ video: true })
+      .then((stream) =>
+      {
+        if (cancelled)
+        {
+          stream.getTracks().forEach((t) => t.stop());
+
+          return;
+        }
+
+        streamRef.current = stream;
+
+        if (videoRef.current)
+        {
+          videoRef.current.srcObject = stream;
+        }
+      })
+      .catch(() =>
+      {
+        alert("Camera access denied");
+
+        setShowCamera(false);
+      });
+
+    return () =>
+    {
+      cancelled = true;
+
+      stopCamera();
+    };
+
+  }, [showCamera]);
 
   return (
     <div className="dashboard-content">
-      <h2 className="page-title">New Patient Information</h2>
-
-      <div className="new-patient-container">
-        <div className="stepper">
-          {stepLabels.map((label, index) => (
-            <div key={index} className={`step ${activeDisplayIndex === index ? "active" : ""}`}>
-              <div className="circle">{label[0]}</div>
-              <span>{label.toUpperCase()}</span>
-            </div>
-          ))}
+      <div className="newpatient-page" ref={pageTopRef}>
+        <div className="newpatient-header">
+          <h1 className="newpatient-title">New Patient</h1>
         </div>
 
-        <div className="form-content">
+        <div className="newpatient-card">
+          <div className="np-stepper">
+            {stepLabels.map((label, index) => (
+              <div key={label} className={`np-step ${activeDisplayIndex === index ? "active" : ""} ${index < activeDisplayIndex ? "done" : ""}`}>
+                <div className="np-step-circle">{index < activeDisplayIndex ? <i className="bi bi-check-lg"></i> : index + 1}</div>
+                <span className="np-step-label">{label}</span>
+              </div>
+            ))}
+          </div>
+
           {step === 0 && (
-            <>
-              <p className="form-note">Please fill in all required information.</p>
-
-              <div className="personal-form">
-                <div className="photo-column">
-                  <div className="photo-actions">
-                    <button onClick={() => document.getElementById("photoUpload").click()}>Upload</button>
-                    <button onClick={() => setShowCamera(true)}>Capture</button>
+            <div className="np-step-body">
+              <Section icon="bi-person-vcard" title="Personal Information">
+                <div className="np-personal">
+                  <div className="np-photo-column">
+                    <div className="np-photo-box">
+                      {photo ? <img src={photo} alt="Patient" className="np-photo-preview" /> : <><i className="bi bi-person"></i><span>No Photo</span></>}
+                    </div>
+                    <div className="np-photo-actions">
+                      <button type="button" className="np-btn-ghost" onClick={() => fileInputRef.current?.click()}><i className="bi bi-upload"></i>Upload</button>
+                      <button type="button" className="np-btn-ghost" onClick={() => setShowCamera(true)}><i className="bi bi-camera"></i>Capture</button>
+                    </div>
+                    <input ref={fileInputRef} type="file" accept="image/*" hidden onChange={handlePhotoUpload} />
                   </div>
 
-                  <input id="photoUpload" type="file" accept="image/*" hidden onChange={(e) => e.target.files[0] && setPhoto(URL.createObjectURL(e.target.files[0]))}/>
-                  
-                  <div className="photo-box">
-                    {photo ? <img src={photo} alt="Patient" className="photo-preview" /> : "No Photo"}
+                  <div className="np-personal-fields">
+                    <div className="np-grid np-grid-name">
+                      <Field label="Last Name" required>
+                        <input name="lastname" placeholder="Last name" value={personal.lastname} onChange={handleChange} />
+                      </Field>
+                      <Field label="First Name" required>
+                        <input name="firstname" placeholder="First name" value={personal.firstname} onChange={handleChange} />
+                      </Field>
+                      <Field label="Middle Name">
+                        <input name="middlename" placeholder="Middle name" value={personal.middlename} onChange={handleChange} />
+                      </Field>
+                      <Field label="Suffix">
+                        <input name="suffix" placeholder="Jr., III" value={personal.suffix} onChange={handleChange} />
+                      </Field>
+                      <Field label="Nickname">
+                        <input name="nickname" placeholder="Nickname" value={personal.nickname} onChange={handleChange} />
+                      </Field>
+                    </div>
+
+                    <div className="np-grid np-grid-birth">
+                      <Field label="Birthdate" required>
+                        <input type="date" name="birthdate" max={todayString()} value={personal.birthdate} onChange={handleChange} />
+                      </Field>
+                      <Field label="Age">
+                        <input name="age" placeholder="Auto" value={personal.age} readOnly className="np-readonly" />
+                      </Field>
+                      <Field label="Sex" required>
+                        <select name="sex" value={personal.sex} onChange={handleChange}>
+                          <option value="">Select</option>
+                          <option value="male">Male</option>
+                          <option value="female">Female</option>
+                        </select>
+                      </Field>
+                      <Field label="Civil Status" required>
+                        <select name="civilStatus" value={personal.civilStatus} onChange={handleChange}>
+                          <option value="">Select</option>
+                          <option>Single</option>
+                          <option>Married</option>
+                          <option>Widowed</option>
+                          <option>Separated</option>
+                        </select>
+                      </Field>
+                    </div>
+
+                    <div className="np-grid np-grid-2">
+                      <Field label="Religion" required>
+                        <input name="religion" placeholder="Religion" value={personal.religion} onChange={handleChange} />
+                      </Field>
+                      <Field label="Nationality" required>
+                        <input name="nationality" placeholder="Nationality" value={personal.nationality} onChange={handleChange} />
+                      </Field>
+                    </div>
                   </div>
                 </div>
+              </Section>
 
-                <div className="form-fields">
-                  <div className="field-grid" style={{ gridTemplateColumns: "1fr 1fr 1fr 0.5fr 0.6fr" }}>
-                    <div>
-                      <label>Lastname <span className="req">*</span></label>
-                      <input name="lastname" placeholder="Lastname" value={personal.lastname} onChange={handleChange} />
-                    </div>
-
-                    <div>
-                      <label>Firstname <span className="req">*</span></label>
-                      <input name="firstname" placeholder="Firstname" value={personal.firstname} onChange={handleChange} />
-                    </div>
-
-                    <div>
-                      <label>Middlename</label>
-                      <input name="middlename" placeholder="Middlename" value={personal.middlename} onChange={handleChange} />
-                    </div>
-
-                    <div>
-                      <label>Suffix</label>
-                      <input name="suffix" placeholder="Suffix" value={personal.suffix} onChange={handleChange} />
-                    </div>
-
-                    <div>
-                      <label>Nickname</label>
-                      <input name="nickname" placeholder="Nickname" value={personal.nickname} onChange={handleChange} />
-                    </div>
-                  </div>
-
-                  <div className="field-grid" style={{ gridTemplateColumns: "1.2fr 0.5fr 0.7fr 0.8fr 0.8fr" }}>
-                    <div>
-                      <label>Birthdate <span className="req">*</span></label>
-                      <input type="date" name="birthdate" value={personal.birthdate} onChange={handleChange} />
-                    </div>
-
-                    <div>
-                      <label>Age</label>
-                      <input name="age" placeholder="Age" value={personal.age} onChange={handleChange} />
-                    </div>
-                    
-                    <div>
-                      <label>Sex <span className="req">*</span></label>
-                      <select name="sex" value={personal.sex} onChange={handleChange}>
-                        <option value="">Select</option>
-                        <option value="male">Male</option>
-                        <option value="female">Female</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label>Religion <span className="req">*</span></label>
-                      <input name="religion" placeholder="Religion" value={personal.religion} onChange={handleChange} />
-                    </div>
-
-                    <div>
-                      <label>Nationality <span className="req">*</span></label>
-                      <input name="nationality" placeholder="Nationality" value={personal.nationality} onChange={handleChange} />
-                    </div>
-                  </div>
-
-                  <div className="field-grid" style={{ gridTemplateColumns: "2fr 0.8fr 0.8fr" }}>
-                    <div>
-                      <label>Home Address <span className="req">*</span></label>
-                      <input name="homeAddress" placeholder="Home Address" value={personal.homeAddress} onChange={handleChange} />
-                    </div>
-
-                    <div>
-                      <label>Home No.</label>
-                      <input name="homeNo" placeholder="Home No." value={personal.homeNo} onChange={handleChange} />
-                    </div>
-                    
-                    <div>
-                      <label>Fax No.</label>
-                      <input name="faxNo" placeholder="Fax No." value={personal.faxNo} onChange={handleChange} />
-                    </div>
-                  </div>
-
-                  <div className="field-grid" style={{ gridTemplateColumns: "1fr 0.7fr 1fr 1fr" }}>
-                    <div>
-                      <label>Occupation <span className="req">*</span></label>
-                      <input name="occupation" placeholder="Occupation" value={personal.occupation} onChange={handleChange} />
-                    </div>
-
-                    <div>
-                      <label>Mobile No. <span className="req">*</span></label>
-                      <input name="mobile" placeholder="Mobile Number" value={personal.mobile} onChange={handleChange} />
-                    </div>
-
-                    <div>
-                      <label>Email <span className="req">*</span></label>
-                      <input name="email" placeholder="Email" value={personal.email} onChange={handleChange} />
-                    </div>
-
-                    <div>
-                      <label>Civil Status <span className="req">*</span></label>
-                      <select name="civilStatus" value={personal.civilStatus} onChange={handleChange}>
-                        <option value="">Select</option>
-                        <option>Single</option>
-                        <option>Married</option>
-                        <option>Widowed</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="field-grid" style={{ gridTemplateColumns: "0.7fr 0.7fr 0.7fr 0.7fr" }}>
-                    <div>
-                      <label>Blood Type</label>
-                      <input name="bloodType" placeholder="Blood Type" value={personal.bloodType} onChange={handleChange} />
-                    </div>
-
-                    <div>
-                      <label>Blood Pressure</label>
-                      <input name="bloodPressure" placeholder="Blood Pressure" value={personal.bloodPressure} onChange={handleChange} />
-                    </div>
-
-                    <div>
-                      <label>Weight</label>
-                      <input name="weight" placeholder="Weight" value={personal.weight} onChange={handleChange} />
-                    </div>
-
-                    <div>
-                      <label>Height</label>
-                      <input name="height" placeholder="Height" value={personal.height} onChange={handleChange} />
-                    </div>
-                  </div>
-
-                  <div className="field-grid" style={{ gridTemplateColumns: "1fr 1fr 1fr" }}>
-                    <div>
-                      <label>School / Company</label>
-                      <input name="school" placeholder="School / Company" value={personal.school} onChange={handleChange} />
-                    </div>
-
-                    <div>
-                      <label>HMO</label>
-                      <input name="hmo" placeholder="HMO" value={personal.hmo} onChange={handleChange} />
-                    </div>
-
-                    <div>
-                      <label>Referred By</label>
-                      <input name="referredBy" placeholder="Referred By" value={personal.referredBy} onChange={handleChange} />
-                    </div>
-                  </div>
-
-                  <label className="minor-checkbox-row">
-                    <input type="checkbox" checked={isMinor} onChange={(e) => {setIsMinor(e.target.checked); setValidationError("");}}/>
-                    This patient is a minor (under 18 years old)!
-                  </label>
+              <Section icon="bi-geo-alt" title="Contact & Address">
+                <div className="np-grid np-grid-1">
+                  <Field label="Home Address" required>
+                    <input name="homeAddress" placeholder="House no., street, barangay, city" value={personal.homeAddress} onChange={handleChange} />
+                  </Field>
                 </div>
-              </div>
+                <div className="np-grid np-grid-3">
+                  <Field label="Mobile No." required>
+                    <input name="mobile" type="tel" placeholder="09XX XXX XXXX" value={personal.mobile} onChange={handleChange} />
+                  </Field>
+                  <Field label="Email" required>
+                    <input name="email" type="email" placeholder="name@email.com" value={personal.email} onChange={handleChange} />
+                  </Field>
+                  <Field label="Home No.">
+                    <input name="homeNo" type="tel" placeholder="Landline" value={personal.homeNo} onChange={handleChange} />
+                  </Field>
+                </div>
+              </Section>
 
-              {validationError && <div className="validation-error">⚠ {validationError}</div>}
+              <Section icon="bi-briefcase" title="Work & Referral" tone="purple">
+                <div className="np-grid np-grid-2">
+                  <Field label="Occupation" required>
+                    <input name="occupation" placeholder="Occupation" value={personal.occupation} onChange={handleChange} />
+                  </Field>
+                  <Field label="School / Company">
+                    <input name="school" placeholder="School / Company" value={personal.school} onChange={handleChange} />
+                  </Field>
+                  <Field label="HMO">
+                    <input name="hmo" placeholder="HMO" value={personal.hmo} onChange={handleChange} />
+                  </Field>
+                  <Field label="Referred By">
+                    <input name="referredBy" placeholder="Referred by" value={personal.referredBy} onChange={handleChange} />
+                  </Field>
+                </div>
+              </Section>
 
-              <div className="form-actions">
-                <button className="btn-cancel" onClick={resetForm}>Cancel</button>
-                <button className="btn-next" onClick={goNext}>Next →</button>
-              </div>
-            </>
+              <label className={`np-minor-toggle ${isMinor ? "checked" : ""}`}>
+                <input type="checkbox" checked={isMinor} onChange={(e) => { setIsMinor(e.target.checked); setValidationError(""); }} />
+                <span>
+                  <strong>This patient is a minor (under 18)</strong>
+                  <small>Adds a Guardian step for parent, guardian and physician details.</small>
+                </span>
+              </label>
+            </div>
           )}
 
           {step === 1 && isMinor && (
-            <>
-              <p className="form-note">Please fill in parent or guardian information.</p>
-
-              <div className="guardian-form">
-                <div className="section-label">Physician Information</div>
-                <div className="field-grid" style={{ gridTemplateColumns: "1fr 1fr 1fr" }}>
-                  <div>
-                    <label>Physician's Name <span className="req">*</span></label>
-                    <input name="physicianName" placeholder="Physician's Name" value={guardian.physicianName} onChange={handleGuardianChange} />
-                  </div>
-
-                  <div>
-                    <label>Specialty</label>
+            <div className="np-step-body">
+              <Section icon="bi-hospital" title="Physician Information">
+                <div className="np-grid np-grid-3">
+                  <Field label="Physician's Name" required>
+                    <input name="physicianName" placeholder="Physician's name" value={guardian.physicianName} onChange={handleGuardianChange} />
+                  </Field>
+                  <Field label="Specialty">
                     <input name="physicianSpecialty" placeholder="Specialty" value={guardian.physicianSpecialty} onChange={handleGuardianChange} />
-                  </div>
-
-                  <div>
-                    <label>Office Number</label>
-                    <input name="physicianOfficeNumber" placeholder="Office Number" value={guardian.physicianOfficeNumber} onChange={handleGuardianChange} />
-                  </div>
+                  </Field>
+                  <Field label="Office Number">
+                    <input name="physicianOfficeNumber" type="tel" placeholder="Office number" value={guardian.physicianOfficeNumber} onChange={handleGuardianChange} />
+                  </Field>
                 </div>
-
-                <div className="field-grid" style={{ gridTemplateColumns: "1fr" }}>
-                  <div>
-                    <label>Office Address</label>
-                    <input name="physicianOfficeAddress" placeholder="Office Address" value={guardian.physicianOfficeAddress} onChange={handleGuardianChange} />
-                  </div>
+                <div className="np-grid np-grid-1">
+                  <Field label="Office Address">
+                    <input name="physicianOfficeAddress" placeholder="Office address" value={guardian.physicianOfficeAddress} onChange={handleGuardianChange} />
+                  </Field>
                 </div>
+              </Section>
 
-                <div className="section-label">Father's Information</div>
-                <div className="field-grid" style={{ gridTemplateColumns: "1fr 1fr 1fr 1fr" }}>
-                  <div>
-                    <label>Father's Name <span className="req">*</span></label>
-                    <input name="fatherName" placeholder="Father's Name" value={guardian.fatherName} onChange={handleGuardianChange} />
-                  </div>
-
-                  <div>
-                    <label>Occupation</label>
+              <Section icon="bi-person" title="Father's Information">
+                <div className="np-grid np-grid-4">
+                  <Field label="Father's Name" required>
+                    <input name="fatherName" placeholder="Father's name" value={guardian.fatherName} onChange={handleGuardianChange} />
+                  </Field>
+                  <Field label="Occupation">
                     <input name="fatherOccupation" placeholder="Occupation" value={guardian.fatherOccupation} onChange={handleGuardianChange} />
-                  </div>
-
-                  <div>
-                    <label>Employer</label>
+                  </Field>
+                  <Field label="Employer">
                     <input name="fatherEmployer" placeholder="Employer" value={guardian.fatherEmployer} onChange={handleGuardianChange} />
-                  </div>
-
-                  <div>
-                    <label>Contact No.</label>
-                    <input name="fatherContact" placeholder="Contact Number" value={guardian.fatherContact} onChange={handleGuardianChange} />
-                  </div>
+                  </Field>
+                  <Field label="Contact No.">
+                    <input name="fatherContact" type="tel" placeholder="Contact number" value={guardian.fatherContact} onChange={handleGuardianChange} />
+                  </Field>
                 </div>
+              </Section>
 
-                <div className="section-label">Mother's Information</div>
-                <div className="field-grid" style={{ gridTemplateColumns: "1fr 1fr 1fr 1fr" }}>
-                  <div>
-                    <label>Mother's Name <span className="req">*</span></label>
-                    <input name="motherName" placeholder="Mother's Name" value={guardian.motherName} onChange={handleGuardianChange} />
-                  </div>
-
-                  <div>
-                    <label>Occupation</label>
+              <Section icon="bi-person" title="Mother's Information">
+                <div className="np-grid np-grid-4">
+                  <Field label="Mother's Name" required>
+                    <input name="motherName" placeholder="Mother's name" value={guardian.motherName} onChange={handleGuardianChange} />
+                  </Field>
+                  <Field label="Occupation">
                     <input name="motherOccupation" placeholder="Occupation" value={guardian.motherOccupation} onChange={handleGuardianChange} />
-                  </div>
-
-                  <div>
-                    <label>Employer</label>
+                  </Field>
+                  <Field label="Employer">
                     <input name="motherEmployer" placeholder="Employer" value={guardian.motherEmployer} onChange={handleGuardianChange} />
-                  </div>
-
-                  <div>
-                    <label>Contact No.</label>
-                    <input name="motherContact" placeholder="Contact Number" value={guardian.motherContact} onChange={handleGuardianChange} />
-                  </div>
+                  </Field>
+                  <Field label="Contact No.">
+                    <input name="motherContact" type="tel" placeholder="Contact number" value={guardian.motherContact} onChange={handleGuardianChange} />
+                  </Field>
                 </div>
+              </Section>
 
-                <div className="section-label">Guardian's Information</div>
-                <div className="field-grid" style={{ gridTemplateColumns: "1fr 1fr 1fr" }}>
-                  <div>
-                    <label>Guardian's Name</label>
-                    <input name="guardianName" placeholder="Guardian's Name" value={guardian.guardianName} onChange={handleGuardianChange} />
-                  </div>
-
-                  <div>
-                    <label>Occupation</label>
+              <Section icon="bi-people" title="Guardian's Information" tone="purple">
+                <div className="np-grid np-grid-3">
+                  <Field label="Guardian's Name">
+                    <input name="guardianName" placeholder="Guardian's name" value={guardian.guardianName} onChange={handleGuardianChange} />
+                  </Field>
+                  <Field label="Occupation">
                     <input name="guardianOccupation" placeholder="Occupation" value={guardian.guardianOccupation} onChange={handleGuardianChange} />
-                  </div>
-
-                  <div>
-                    <label>Contact No.</label>
-                    <input name="guardianContact" placeholder="Contact Number" value={guardian.guardianContact} onChange={handleGuardianChange} />
-                  </div>
+                  </Field>
+                  <Field label="Contact No.">
+                    <input name="guardianContact" type="tel" placeholder="Contact number" value={guardian.guardianContact} onChange={handleGuardianChange} />
+                  </Field>
                 </div>
-              </div>
-
-              {validationError && <div className="validation-error">⚠ {validationError}</div>}
-
-              <div className="form-actions">
-                <button className="btn-cancel" onClick={goPrev}>← Previous</button>
-                <button className="btn-next" onClick={goNext}>Next →</button>
-              </div>
-            </>
+              </Section>
+            </div>
           )}
 
           {step === 2 && (
-            <>
-              <p className="form-note">Please provide your medical information.</p>
-
-              <div className="medical-form">
-                <div className="medical-left">
-                  <div className="section-label">Dental History</div>
-                  <div className="field-grid" style={{ gridTemplateColumns: "1fr" }}>
-                    <div>
-                      <label>Last Dental Visit <span className="req">*</span></label>
-                      <input type="date" name="lastDentalVisit" value={medical.lastDentalVisit} onChange={handleMedicalChange} />
-                    </div>
-                  </div>
-
-                  <div className="section-label">Health Questions</div>
-                  <YesNoField label="1. Are you in good health?"
-                    name="goodHealth" value={medical.goodHealth} />
-                  <YesNoField label="2. Are you under medical treatment now?"
-                    name="underMedicalTreatment" value={medical.underMedicalTreatment}
-                    subField="What condition is being treated?"
-                    subName="medicalTreatmentCondition"
-                    subValue={medical.medicalTreatmentCondition} />
-                  <YesNoField label="3. Have you ever had a serious illness or surgical operation?"
-                    name="seriousIllness" value={medical.seriousIllness}
-                    subField="If so, when and why?"
-                    subName="seriousIllnessDetails"
-                    subValue={medical.seriousIllnessDetails} />
-                  <YesNoField label="4. Have you ever been hospitalized?"
-                    name="hospitalized" value={medical.hospitalized}
-                    subField="If so, when and why?"
-                    subName="hospitalizedDetails"
-                    subValue={medical.hospitalizedDetails} />
-                  <YesNoField label="5. Are you taking any prescription/non-prescription medication?"
-                    name="takingMedication" value={medical.takingMedication}
-                    subField="If so, please specify"
-                    subName="medicationDetails"
-                    subValue={medical.medicationDetails} />
-                  <YesNoField label="6. Do you use tobacco products?"
-                    name="useTobacco" value={medical.useTobacco} />
-                  <YesNoField label="7. Do you use alcohol, cocaine or other dangerous drugs?"
-                    name="useAlcoholDrugs" value={medical.useAlcoholDrugs} />
-
-                  <div className="field-grid" style={{ gridTemplateColumns: "1fr" }}>
-                    <div>
-                      <label>8. Are you allergic to any of the following?</label>
-                      <div className="allergy-checkboxes">
-                        {[
-                          { name: "allergyLocalAnesthetic",       label: "Local Anesthetic" },
-                          { name: "allergyLatex",                 label: "Latex" },
-                          { name: "allergyAspirin",               label: "Aspirin" },
-                          { name: "allergyPenicillinAntibiotics", label: "Penicillin / Antibiotics" },
-                          { name: "allergySulfaDrugs",            label: "Sulfa Drugs" },
-                        ].map(({ name, label }) => (
-                          <label key={name} className="condition-item">
-                            <input type="checkbox" name={name} checked={medical[name]} onChange={handleMedicalChange} />
-                            {label}
-                          </label>
-                        ))}
-                        
-                        <div className="allergy-others">
-                          <label>Others:</label>
-                          <input name="allergyOthers" value={medical.allergyOthers}
-                            onChange={handleMedicalChange} placeholder="Specify other allergies" />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="field-grid" style={{ gridTemplateColumns: "1fr" }}>
-                    <div>
-                      <label>9. Bleeding Time <span className="req">*</span></label>
-                      <input name="bleedingTime" value={medical.bleedingTime} onChange={handleMedicalChange} placeholder="Bleeding time" />
-                    </div>
-                  </div>
-
-                  <div className="section-label">For Women Only</div>
-                  <YesNoField label="Are you pregnant?"
-                    name="isPregnant" value={medical.isPregnant} />
-                  <YesNoField label="Are you nursing?"
-                    name="isNursing" value={medical.isNursing} />
-                  <YesNoField label="Are you taking birth control pills?"
-                    name="takingBirthControl" value={medical.takingBirthControl} />
+            <div className="np-step-body">
+              <Section icon="bi-activity" title="Vitals">
+                <div className="np-grid np-grid-4">
+                  <Field label="Blood Type">
+                    <select name="bloodType" value={personal.bloodType} onChange={handleChange}>
+                      <option value="">Select</option>
+                      {["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map((t) => <option key={t}>{t}</option>)}
+                    </select>
+                  </Field>
+                  <Field label="Blood Pressure">
+                    <input name="bloodPressure" placeholder="120/80" value={personal.bloodPressure} onChange={handleChange} />
+                  </Field>
+                  <Field label="Weight (kg)">
+                    <input name="weight" type="number" min="0" placeholder="kg" value={personal.weight} onChange={handleChange} />
+                  </Field>
+                  <Field label="Height (cm)">
+                    <input name="height" type="number" min="0" placeholder="cm" value={personal.height} onChange={handleChange} />
+                  </Field>
                 </div>
+              </Section>
 
-                <div className="medical-right">
-                  <div className="conditions">
-                    <label>13. Do you have or have you had any of the following?</label>
-                    <div className="conditions-grid">
-                      {MEDICAL_CONDITIONS.map((condition) => (
-                        <label key={condition} className="condition-item">
-                          <input type="checkbox" checked={medical.conditions.includes(condition)} onChange={() => toggleCondition(condition)} />
-                          {condition}
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="conditions">
-                    <label>Dental Habits</label>
-                    <div className="conditions-grid">
-                      {DENTAL_HABITS.map((habit) => (
-                        <label key={habit} className="condition-item">
-                          <input type="checkbox" checked={medical.habits?.includes(habit)} onChange={() => toggleHabit(habit)} />
-                          {habit}
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="field-grid" style={{ gridTemplateColumns: "1fr" }}>
-                    <div>
-                      <label>Patient's Diet</label>
-                      <input name="patientDiet" value={medical.patientDiet || ""} onChange={handleMedicalChange} />
-                    </div>
-                  </div>
-
-                  <div className="section-label">Other Medical Information</div>
-                  <div className="field-grid" style={{ gridTemplateColumns: "1fr" }}>
-                    {[
-                      { label: "Previous Hospitalizations", name: "previousHospitalizations" },
-                      { label: "Prescribed Medications",    name: "prescribedMedications" },
-                      { label: "Allergies to Medications",  name: "allergies" },
-                      { label: "Family Medical Problems",   name: "familyMedicalProblems" },
-                      { label: "Other Medical Concerns",    name: "otherMedicalConcerns" },
-                      { label: "Medical Alert",             name: "medicalAlert" },
-                    ].map(({ label, name }) => (
-                      <div key={name}>
-                        <label>{label}</label>
-                        <input name={name} value={medical[name]} onChange={handleMedicalChange} />
-                      </div>
-                    ))}
-                  </div>
+              <Section icon="bi-emoji-smile" title="Dental History">
+                <div className="np-grid np-grid-2">
+                  <Field label="Last Dental Visit" required>
+                    <input type="date" name="lastDentalVisit" max={todayString()} value={medical.lastDentalVisit} onChange={handleMedicalChange} />
+                  </Field>
+                  <Field label="Patient's Diet">
+                    <input name="patientDiet" placeholder="e.g. Vegetarian, high sugar" value={medical.patientDiet || ""} onChange={handleMedicalChange} />
+                  </Field>
                 </div>
-              </div>
+                <div className="np-subheading">Dental Habits</div>
+                <div className="np-chip-grid">
+                  {DENTAL_HABITS.map((habit) => (
+                    <label key={habit} className="np-chip"><input type="checkbox" checked={medical.habits.includes(habit)} onChange={() => toggleListItem("habits", habit)} />{habit}</label>
+                  ))}
+                </div>
+              </Section>
 
-              {validationError && <div className="validation-error">⚠ {validationError}</div>}
+              <Section icon="bi-clipboard2-pulse" title="Health Questions">
+                <YesNoField label="1. Are you in good health?" name="goodHealth" value={medical.goodHealth} onChange={handleMedicalChange} />
+                <YesNoField label="2. Are you under medical treatment now?" name="underMedicalTreatment" value={medical.underMedicalTreatment} onChange={handleMedicalChange} subField="What condition is being treated?" subName="medicalTreatmentCondition" subValue={medical.medicalTreatmentCondition} />
+                <YesNoField label="3. Have you ever had a serious illness or surgical operation?" name="seriousIllness" value={medical.seriousIllness} onChange={handleMedicalChange} subField="If so, when and why?" subName="seriousIllnessDetails" subValue={medical.seriousIllnessDetails} />
+                <YesNoField label="4. Have you ever been hospitalized?" name="hospitalized" value={medical.hospitalized} onChange={handleMedicalChange} subField="If so, when and why?" subName="hospitalizedDetails" subValue={medical.hospitalizedDetails} />
+                <YesNoField label="5. Are you taking any prescription / non-prescription medication?" name="takingMedication" value={medical.takingMedication} onChange={handleMedicalChange} subField="If so, please specify" subName="medicationDetails" subValue={medical.medicationDetails} />
+                <YesNoField label="6. Do you use tobacco products?" name="useTobacco" value={medical.useTobacco} onChange={handleMedicalChange} />
+                <YesNoField label="7. Do you use alcohol, cocaine or other dangerous drugs?" name="useAlcoholDrugs" value={medical.useAlcoholDrugs} onChange={handleMedicalChange} />
 
-              <div className="form-actions">
-                <button className="btn-cancel" onClick={goPrev}>← Previous</button>
-                <button className="btn-next" onClick={handleSubmit}>Finish</button>
-              </div>
-            </>
+                <div className="np-subheading">8. Are you allergic to any of the following?</div>
+                <div className="np-chip-grid">
+                  {ALLERGY_OPTIONS.map(({ name, label }) => (
+                    <label key={name} className="np-chip"><input type="checkbox" name={name} checked={medical[name]} onChange={handleMedicalChange} />{label}</label>
+                  ))}
+                </div>
+                <div className="np-grid np-grid-2 np-grid-spaced">
+                  <Field label="Other Allergies">
+                    <input name="allergyOthers" placeholder="Specify other allergies" value={medical.allergyOthers} onChange={handleMedicalChange} />
+                  </Field>
+                  <Field label="9. Bleeding Time" required>
+                    <input name="bleedingTime" placeholder="Bleeding time" value={medical.bleedingTime} onChange={handleMedicalChange} />
+                  </Field>
+                </div>
+              </Section>
+
+              {isFemale && (
+                <Section icon="bi-gender-female" title="For Women Only" tone="purple">
+                  <YesNoField label="Are you pregnant?" name="isPregnant" value={medical.isPregnant} onChange={handleMedicalChange} />
+                  <YesNoField label="Are you nursing?" name="isNursing" value={medical.isNursing} onChange={handleMedicalChange} />
+                  <YesNoField label="Are you taking birth control pills?" name="takingBirthControl" value={medical.takingBirthControl} onChange={handleMedicalChange} />
+                </Section>
+              )}
+
+              <Section icon="bi-heart-pulse" title="10. Do you have or have you had any of the following?">
+                <div className="np-chip-grid np-chip-grid-wide">
+                  {MEDICAL_CONDITIONS.map((condition) => (
+                    <label key={condition} className="np-chip"><input type="checkbox" checked={medical.conditions.includes(condition)} onChange={() => toggleListItem("conditions", condition)} />{condition}</label>
+                  ))}
+                </div>
+              </Section>
+
+              <Section icon="bi-journal-medical" title="Other Medical Information" tone="purple">
+                <div className="np-grid np-grid-2">
+                  {OTHER_MEDICAL_FIELDS.map(({ label, name }) => (
+                    <Field key={name} label={label}>
+                      <input name={name} placeholder={label} value={medical[name]} onChange={handleMedicalChange} />
+                    </Field>
+                  ))}
+                </div>
+              </Section>
+            </div>
           )}
+
+          {validationError && <div className="np-error"><i className="bi bi-exclamation-triangle"></i>{validationError}</div>}
+
+          <div className="np-actions">
+            {step === 0
+              ? <button type="button" className="np-btn-secondary" onClick={handleClear}><i className="bi bi-x-circle"></i>Clear Form</button>
+              : <button type="button" className="np-btn-secondary" onClick={goPrev}><i className="bi bi-arrow-left"></i>Back</button>}
+
+            {step === 2
+              ? <button type="button" className="np-btn-primary" onClick={handleSubmit} disabled={saving}><i className="bi bi-check2-circle"></i>{saving ? "Saving..." : "Save Patient"}</button>
+              : <button type="button" className="np-btn-primary" onClick={goNext}>Next<i className="bi bi-arrow-right"></i></button>}
+          </div>
         </div>
       </div>
 
       {showCamera && (
-        <div className="camera-modal">
-          <div className="camera-container">
-            <video id="video" autoPlay />
-            <div className="camera-actions">
-              <button className="btn-capture" onClick={capturePhoto}>Capture</button>
-              <button className="btn-cancel" onClick={() => {stopCamera(); setShowCamera(false);}}>
-                Cancel
-              </button>
+        <div className="np-camera-overlay" onClick={(e) => { if (e.target === e.currentTarget) closeCamera(); }}>
+          <div className="np-camera-modal">
+            <video ref={videoRef} autoPlay playsInline />
+            <div className="np-camera-actions">
+              <button type="button" className="np-btn-secondary" onClick={closeCamera}>Cancel</button>
+              <button type="button" className="np-btn-primary" onClick={capturePhoto}><i className="bi bi-camera"></i>Take Photo</button>
             </div>
           </div>
         </div>

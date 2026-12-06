@@ -1,39 +1,58 @@
 import { useEffect, useState } from "react";
+import { Icon } from "@iconify/react";
 import "../../styles/expenses.css";
+import Spinner from "../../components/Spinner";
 import
 {
   getExpensesApi,
   createExpenseApi,
-  updateExpenseApi,
-  archiveExpenseApi
+  updateExpenseApi
 }
 from "../../api/expenses";
 
-const PAGE_SIZE = 5; 
+const PAGE_SIZE = 10;
 
-const BLANK_FORM =
+function getBlankForm()
 {
-  expense_name: "",
-  expense_type: "expense",
-  frequency: "one_time",
-  category: "Supplies",
-  amount: "",
-  branch_id: "Hagonoy",
-  expense_date: new Date().toISOString().split("T")[0],
-  notes: ""
-};
+  return {
+    expense_name: "",
+    expense_type: "expense",
+    frequency: "one_time",
+    category: "Supplies",
+    amount: "",
+    branch_id: "Hagonoy",
+    expense_date: new Date().toLocaleDateString("en-CA"),
+    notes: ""
+  };
+}
+
+function formatType(type = "")
+{
+  return type.toLowerCase() === "bill" ? "Bill" : "Expense";
+}
+
+function formatFrequency(frequency = "")
+{
+  return frequency.toLowerCase() === "monthly" ? "Monthly" : "One Time";
+}
 
 function Expenses()
 {
+  const [expenses, setExpenses] = useState([]);
+  const [loadingExpenses, setLoadingExpenses] = useState(true);
   const [clinicFilter, setClinicFilter] = useState("All");
   const [search, setSearch] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
-  const [expenses, setExpenses] = useState([]);
   const [showModal, setShowModal] = useState(false);
   const [editingExpense, setEditingExpense] = useState(null);
-  const [form, setForm] = useState({ ...BLANK_FORM });
+  const [form, setForm] = useState(getBlankForm());
   const [currentPage, setCurrentPage] = useState(1);
+
+  useEffect(() =>
+  {
+    setCurrentPage(1);
+  }, [clinicFilter, search, dateFrom, dateTo]);
 
   useEffect(() =>
   {
@@ -44,12 +63,17 @@ function Expenses()
   {
     try
     {
+      setLoadingExpenses(true);
       const response = await getExpensesApi();
       setExpenses(response.expenses || []);
     }
     catch (error)
     {
       console.error(error);
+    }
+    finally
+    {
+      setLoadingExpenses(false);
     }
   }
 
@@ -74,24 +98,10 @@ function Expenses()
     }
   }
 
-  async function handleArchive(id)
-  {
-    if (!window.confirm("Archive this record?")) return;
-    try
-    {
-      await archiveExpenseApi(id);
-      loadExpenses();
-    }
-    catch (error)
-    {
-      console.error(error);
-    }
-  }
-
   function openAdd()
   {
     setEditingExpense(null);
-    setForm({ ...BLANK_FORM });
+    setForm(getBlankForm());
     setShowModal(true);
   }
 
@@ -106,7 +116,7 @@ function Expenses()
   {
     setShowModal(false);
     setEditingExpense(null);
-    setForm({ ...BLANK_FORM });
+    setForm(getBlankForm());
   }
 
   const filteredExpenses = expenses.filter((expense) =>
@@ -114,104 +124,91 @@ function Expenses()
     const matchesClinic = clinicFilter === "All" || expense.branch_id === clinicFilter;
     const matchesFrom = !dateFrom || expense.expense_date >= dateFrom;
     const matchesTo = !dateTo || expense.expense_date <= dateTo;
-    const matchesSearch = expense.expense_name?.toLowerCase().includes(search.toLowerCase());
+    const matchesSearch = (expense.expense_name || "").toLowerCase().includes(search.toLowerCase());
     return matchesClinic && matchesFrom && matchesTo && matchesSearch;
   });
 
-  const totalExpenses = filteredExpenses
-    .filter((e) => e.expense_type === "expense")
-    .reduce((sum, e) => sum + Number(e.amount || 0), 0);
-
-  const totalBills = filteredExpenses
-    .filter((e) => e.expense_type === "bill")
-    .reduce((sum, e) => sum + Number(e.amount || 0), 0);
-
+  const expenseItems = filteredExpenses.filter((e) => e.expense_type === "expense");
+  const billItems = filteredExpenses.filter((e) => e.expense_type === "bill");
+  const totalExpenses = expenseItems.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+  const totalBills = billItems.reduce((sum, e) => sum + Number(e.amount || 0), 0);
   const operatingCost = totalExpenses + totalBills;
 
-  const totalPages = Math.ceil(filteredExpenses.length / PAGE_SIZE) || 1;
+  const totalPages = Math.max(1, Math.ceil(filteredExpenses.length / PAGE_SIZE));
+  const paginatedExpenses = filteredExpenses.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
-  function renderPagination()
+  useEffect(() =>
   {
-    const range = [];
-    for (let i = 1; i <= totalPages; i++)
+    if (currentPage > totalPages) setCurrentPage(totalPages);
+  }, [currentPage, totalPages]);
+
+  const pageNumbers = Array.from({ length: totalPages }, (_, i) => i + 1)
+    .filter((n) => n === 1 || n === totalPages || Math.abs(n - currentPage) <= 1)
+    .reduce((acc, n, idx, arr) =>
     {
-      if (i === 1 || i === totalPages || (i >= currentPage - 1 && i <= currentPage + 1))
-      {
-        range.push(i);
-      }
-    }
-
-    const pages = [];
-    let prev = null;
-    for (const page of range)
-    {
-      if (prev !== null && page - prev > 1)
-      {
-        pages.push(<span key={`e-${page}`} className="exp-page-ellipsis">…</span>);
-      }
-      pages.push(
-        <button
-          key={page}
-          className={`exp-page-btn${currentPage === page ? " exp-page-active" : ""}`}
-          onClick={() => setCurrentPage(page)}
-        >{page}</button>
-      );
-      prev = page;
-    }
-
-    return pages;
-  }
-
-  const pageStart = (currentPage - 1) * PAGE_SIZE;
-  const visibleExpenses = filteredExpenses.slice(pageStart, pageStart + PAGE_SIZE);
+      if (idx > 0 && n - arr[idx - 1] > 1) acc.push("...");
+      acc.push(n);
+      return acc;
+    }, []);
 
   return (
-    <div className="exp-root">
+    <div className="exp-content">
       <div className="exp-page-header">
         <h2>Expenses & Bills</h2>
       </div>
+
       <div className="exp-page-container">
-        <div className="exp-filter-container">
-          <div className="exp-filter-row">
-            <div className="exp-filter-group">
-              <span className="exp-filter-label">Clinic</span>
-              <select value={clinicFilter} onChange={(e) => { setClinicFilter(e.target.value); setCurrentPage(1); }}>
-                <option value="All">All Clinics</option>
-                <option value="Hagonoy">Hagonoy</option>
-                <option value="Paombong">Paombong</option>
-              </select>
-            </div>
-            <div className="exp-filter-group">
-              <span className="exp-filter-label">Date From</span>
-              <input type="date" value={dateFrom} onChange={(e) => { setDateFrom(e.target.value); setCurrentPage(1); }} />
-            </div>
-            <div className="exp-filter-group">
-              <span className="exp-filter-label">Date To</span>
-              <input type="date" value={dateTo} onChange={(e) => { setDateTo(e.target.value); setCurrentPage(1); }} />
-            </div>
-            <div className="exp-filter-group exp-filter-grow">
-              <span className="exp-filter-label">Search</span>
-              <input type="text" placeholder="Search expense…" value={search} onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }} />
-            </div>
-            <button className="exp-btn-add" onClick={openAdd}>+ Add Expense</button>
+
+        <div className="exp-toolbar">
+          <div className="exp-search-wrap">
+            <Icon icon="bi:search" className="exp-search-icon" width="16" height="16" aria-hidden="true" />
+            <input type="text" className="exp-search-input" placeholder="Search expense or bill..." value={search} onChange={(e) => setSearch(e.target.value)} />
+          </div>
+
+          <select className="exp-select" aria-label="Clinic" value={clinicFilter} onChange={(e) => setClinicFilter(e.target.value)}>
+            <option value="All">All Clinics</option>
+            <option value="Hagonoy">Hagonoy</option>
+            <option value="Paombong">Paombong</option>
+          </select>
+
+          <label className="exp-date-pill">
+            <span>From</span>
+            <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+          </label>
+
+          <label className="exp-date-pill">
+            <span>To</span>
+            <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+          </label>
+
+          <button type="button" className="exp-btn-add" onClick={openAdd}>
+            <Icon icon="bi:plus-lg" aria-hidden="true" />
+            Add Expense
+          </button>
+        </div>
+
+        <div className="exp-metrics">
+          <div className="exp-metric-card">
+            <div className="exp-mc-label">Total Expenses</div>
+            <div className="exp-mc-value">₱{totalExpenses.toLocaleString()}</div>
+            <div className="exp-mc-sub">{expenseItems.length} expense records</div>
+          </div>
+
+          <div className="exp-metric-card">
+            <div className="exp-mc-label">Total Bills</div>
+            <div className="exp-mc-value">₱{totalBills.toLocaleString()}</div>
+            <div className="exp-mc-sub">{billItems.length} bill records</div>
+          </div>
+
+          <div className="exp-metric-card">
+            <div className="exp-mc-label">Operating Cost</div>
+            <div className="exp-mc-value">₱{operatingCost.toLocaleString()}</div>
+            <div className="exp-mc-sub">Expenses + bills</div>
           </div>
         </div>
-        <div className="exp-kpi-grid">
-          <div className="exp-kpi-card exp-kpi-pink">
-            <div className="exp-kpi-label">Total Expenses</div>
-            <div className="exp-kpi-value">₱ {totalExpenses.toLocaleString()}</div>
-          </div>
-          <div className="exp-kpi-card exp-kpi-purple">
-            <div className="exp-kpi-label">Total Bills</div>
-            <div className="exp-kpi-value">₱ {totalBills.toLocaleString()}</div>
-          </div>
-          <div className="exp-kpi-card exp-kpi-navy">
-            <div className="exp-kpi-label">Operating Cost</div>
-            <div className="exp-kpi-value">₱ {operatingCost.toLocaleString()}</div>
-          </div>
-        </div>
-        <div className="exp-table-wrap">
-          <div className="exp-th">
+
+        <div className="exp-table">
+          <div className="exp-table-header">
             <span>Name</span>
             <span>Type</span>
             <span>Frequency</span>
@@ -219,113 +216,174 @@ function Expenses()
             <span>Branch</span>
             <span>Date</span>
             <span>Amount</span>
-            <span>Actions</span>
+            <span></span>
           </div>
-          {visibleExpenses.length === 0
-            ? <div className="exp-empty">No records found</div>
-            : visibleExpenses.map((expense) => (
-              <div key={expense.id} className="exp-td">
-                <span>{expense.expense_name}</span>
-                <span>{expense.expense_type}</span>
-                <span>{expense.frequency}</span>
-                <span>{expense.category}</span>
-                <span>{expense.branch_id}</span>
+
+          {loadingExpenses ? (
+            <div className="exp-empty"><Spinner size="lg" /></div>
+          ) : paginatedExpenses.length === 0 ? (
+            <div className="exp-empty">No expenses found.</div>
+          ) : (
+            paginatedExpenses.map((expense) => (
+              <div key={expense.id} className="exp-table-row">
+                <span className="exp-name-text">{expense.expense_name}</span>
+                <span className={`exp-pill exp-pill-${(expense.expense_type || "expense").toLowerCase()}`}>{formatType(expense.expense_type)}</span>
+                <span>{formatFrequency(expense.frequency)}</span>
+                <span>{expense.category || "—"}</span>
+                <span>{expense.branch_id || "—"}</span>
                 <span>{expense.expense_date}</span>
-                <span>₱ {Number(expense.amount || 0).toLocaleString()}</span>
-                <span className="exp-actions">
-                  <button className="exp-btn-icon" title="Edit" onClick={() => openEdit(expense)}>✏️</button>
-                  <button className="exp-btn-icon" title="Archive" onClick={() => handleArchive(expense.id)}>📦</button>
+                <span className="exp-amount-text">₱{Number(expense.amount || 0).toLocaleString()}</span>
+                <span className="exp-row-actions">
+                  <button type="button" className="exp-icon-btn exp-icon-edit" title="Edit" aria-label="Edit expense" onClick={() => openEdit(expense)}>
+                    <Icon icon="bi:pencil-square" aria-hidden="true" />
+                  </button>
                 </span>
               </div>
             ))
-          }
+          )}
         </div>
+
         <div className="exp-pagination">
-          <span className="exp-page-info">
-            {filteredExpenses.length > 0
-              ? `Showing ${pageStart + 1}–${Math.min(pageStart + PAGE_SIZE, filteredExpenses.length)} of ${filteredExpenses.length}`
-              : "No records"}
+          <span className="exp-pagination-info">
+            {filteredExpenses.length > 0 ? `Showing ${(currentPage - 1) * PAGE_SIZE + 1}–${Math.min(currentPage * PAGE_SIZE, filteredExpenses.length)} of ${filteredExpenses.length}` : "No expenses"}
           </span>
-          <div className="exp-page-controls">
-            <button
-              className={`exp-page-btn${currentPage === 1 ? " exp-page-disabled" : ""}`}
-              onClick={() => currentPage > 1 && setCurrentPage(currentPage - 1)}
-              disabled={currentPage === 1}
-            >‹</button>
-            {renderPagination()}
-            <button
-              className={`exp-page-btn${currentPage >= totalPages ? " exp-page-disabled" : ""}`}
-              onClick={() => currentPage < totalPages && setCurrentPage(currentPage + 1)}
-              disabled={currentPage >= totalPages}
-            >›</button>
+
+          <div className="exp-pagination-controls">
+            <button type="button" className="exp-page-btn" disabled={currentPage === 1 || loadingExpenses} onClick={() => setCurrentPage(currentPage - 1)}>‹</button>
+
+            {pageNumbers.map((item, idx) =>
+              item === "..." ? (
+                <span key={`ellipsis-${idx}`} className="exp-page-ellipsis">…</span>
+              ) : (
+                <button key={item} type="button" className={`exp-page-btn ${currentPage === item ? "exp-page-active" : ""}`} disabled={loadingExpenses} onClick={() => setCurrentPage(item)}>{item}</button>
+              )
+            )}
+
+            <button type="button" className="exp-page-btn" disabled={currentPage >= totalPages || loadingExpenses} onClick={() => setCurrentPage(currentPage + 1)}>›</button>
           </div>
         </div>
       </div>
+
       {showModal && (
         <div className="exp-modal-overlay" onClick={closeModal}>
           <div className="exp-modal" onClick={(e) => e.stopPropagation()}>
+
             <div className="exp-modal-header">
-              <div className="exp-modal-title">
-                <div className="exp-modal-title-icon">₱</div>
-                <h3>{editingExpense ? "Edit Expense / Bill" : "Add Expense / Bill"}</h3>
-              </div>
-              <button className="exp-modal-close" onClick={closeModal}>✕</button>
+              <h3>{editingExpense ? "Edit Expense / Bill" : "Add Expense / Bill"}</h3>
             </div>
+
             <div className="exp-modal-body">
-              <div className="exp-form-group exp-form-full">
-                <label>Expense / Bill Name</label>
-                <input placeholder="e.g. Electric Bill June" value={form.expense_name} onChange={(e) => setForm({ ...form, expense_name: e.target.value })} />
-              </div>
-              <div className="exp-form-group">
-                <label>Type</label>
-                <select value={form.expense_type} onChange={(e) => setForm({ ...form, expense_type: e.target.value })}>
-                  <option value="expense">Expense</option>
-                  <option value="bill">Bill</option>
-                </select>
-              </div>
-              <div className="exp-form-group">
-                <label>Frequency</label>
-                <select value={form.frequency} onChange={(e) => setForm({ ...form, frequency: e.target.value })}>
-                  <option value="one_time">One Time</option>
-                  <option value="monthly">Monthly</option>
-                </select>
-              </div>
-              <div className="exp-form-group">
-                <label>Category</label>
-                <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
-                  <option>Supplies</option>
-                  <option>Utilities</option>
-                  <option>Equipment</option>
-                  <option>Maintenance</option>
-                  <option>Payroll</option>
-                  <option>Marketing</option>
-                  <option>Others</option>
-                </select>
-              </div>
-              <div className="exp-form-group">
-                <label>Branch</label>
-                <select value={form.branch_id} onChange={(e) => setForm({ ...form, branch_id: e.target.value })}>
-                  <option value="Hagonoy">Hagonoy</option>
-                  <option value="Paombong">Paombong</option>
-                </select>
-              </div>
-              <div className="exp-form-group">
-                <label>Amount</label>
-                <input type="number" placeholder="0.00" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
-              </div>
-              <div className="exp-form-group">
-                <label>Date Recorded</label>
-                <input type="date" value={form.expense_date} onChange={(e) => setForm({ ...form, expense_date: e.target.value })} />
-              </div>
-              <div className="exp-form-group exp-form-full">
-                <label>Notes</label>
-                <textarea placeholder="Optional notes…" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+              <div className="exp-details-card">
+
+                <section className="exp-details-section">
+                  <div className="exp-details-heading">
+                    <div className="exp-details-heading-title">
+                      <span className="exp-details-icon"><Icon icon="bi:receipt" aria-hidden="true" /></span>
+                      <h4>Expense Information</h4>
+                    </div>
+                  </div>
+
+                  <div className="exp-details-content">
+                    <div className="exp-form-grid">
+                      <div className="exp-field exp-field-span-2">
+                        <label htmlFor="exp-name">Expense / Bill Name</label>
+                        <input id="exp-name" className="exp-modal-input" placeholder="e.g. Electric Bill June" value={form.expense_name} onChange={(e) => setForm({ ...form, expense_name: e.target.value })} />
+                      </div>
+
+                      <div className="exp-field">
+                        <label htmlFor="exp-type">Type</label>
+                        <select id="exp-type" className="exp-modal-input" value={form.expense_type} onChange={(e) => setForm({ ...form, expense_type: e.target.value })}>
+                          <option value="expense">Expense</option>
+                          <option value="bill">Bill</option>
+                        </select>
+                      </div>
+
+                      <div className="exp-field">
+                        <label htmlFor="exp-frequency">Frequency</label>
+                        <select id="exp-frequency" className="exp-modal-input" value={form.frequency} onChange={(e) => setForm({ ...form, frequency: e.target.value })}>
+                          <option value="one_time">One Time</option>
+                          <option value="monthly">Monthly</option>
+                        </select>
+                      </div>
+
+                      <div className="exp-field">
+                        <label htmlFor="exp-category">Category</label>
+                        <select id="exp-category" className="exp-modal-input" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
+                          <option>Supplies</option>
+                          <option>Utilities</option>
+                          <option>Equipment</option>
+                          <option>Maintenance</option>
+                          <option>Payroll</option>
+                          <option>Marketing</option>
+                          <option>Others</option>
+                        </select>
+                      </div>
+
+                      <div className="exp-field">
+                        <label htmlFor="exp-branch">Branch</label>
+                        <select id="exp-branch" className="exp-modal-input" value={form.branch_id} onChange={(e) => setForm({ ...form, branch_id: e.target.value })}>
+                          <option value="Hagonoy">Hagonoy</option>
+                          <option value="Paombong">Paombong</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <section className="exp-details-section">
+                  <div className="exp-details-heading">
+                    <div className="exp-details-heading-title">
+                      <span className="exp-details-icon"><Icon icon="bi:cash-coin" aria-hidden="true" /></span>
+                      <h4>Amount & Date</h4>
+                    </div>
+                  </div>
+
+                  <div className="exp-details-content">
+                    <div className="exp-form-grid">
+                      <div className="exp-field">
+                        <label htmlFor="exp-amount">Amount</label>
+                        <input id="exp-amount" type="number" className="exp-modal-input" placeholder="0.00" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
+                      </div>
+
+                      <div className="exp-field">
+                        <label htmlFor="exp-date">Date Recorded</label>
+                        <input id="exp-date" type="date" className="exp-modal-input" value={form.expense_date} onChange={(e) => setForm({ ...form, expense_date: e.target.value })} />
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <section className="exp-details-section">
+                  <div className="exp-details-heading">
+                    <div className="exp-details-heading-title">
+                      <span className="exp-details-icon"><Icon icon="bi:card-text" aria-hidden="true" /></span>
+                      <h4>Notes</h4>
+                    </div>
+                  </div>
+
+                  <div className="exp-details-content">
+                    <div className="exp-field">
+                      <label htmlFor="exp-notes">Optional notes</label>
+                      <textarea id="exp-notes" className="exp-modal-input exp-modal-textarea" placeholder="Optional notes..." value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+                    </div>
+                  </div>
+                </section>
+
               </div>
             </div>
+
             <div className="exp-modal-footer">
-              <button className="exp-btn-cancel" onClick={closeModal}>Cancel</button>
-              <button className="exp-btn-save" onClick={handleSave}>{editingExpense ? "Update" : "Save"}</button>
+              <button type="button" className="exp-action exp-action-close" onClick={closeModal}>
+                <Icon icon="bi:x-lg" aria-hidden="true" />
+                Cancel
+              </button>
+
+              <button type="button" className="exp-action exp-action-save" onClick={handleSave}>
+                <Icon icon="bi:check-circle" aria-hidden="true" />
+                {editingExpense ? "Update Expense" : "Save Expense"}
+              </button>
             </div>
+
           </div>
         </div>
       )}
