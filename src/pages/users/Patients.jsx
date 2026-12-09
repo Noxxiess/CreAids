@@ -1,6 +1,5 @@
 import { supabase } from "../../lib/supabase";
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import Spinner from "../../components/Spinner";
 import "../../styles/patients.css";
@@ -30,9 +29,27 @@ const FILE_ICON =
   other: "mdi:paperclip"
 };
 
+function InfoField({ label, value, size })
+{
+  return <div className={`patients-modal-field${size ? ` patients-modal-field-${size}` : ""}`}><label>{label}</label><div className="patients-modal-field-static">{value || "—"}</div></div>;
+}
+
+function yesNo(answer, detail)
+{
+  const label = answer === "yes" ? "Yes" : answer === "no" ? "No" : "";
+
+  if(!label) return "";
+
+  return detail && answer === "yes" ? `${label} — ${detail}` : label;
+}
+
+function TagGroup({ items })
+{
+  return <div className="patients-modal-tag-group">{items.length > 0 ? items.map((t) => <span className="patients-modal-tag" key={t}>{t}</span>) : <span className="patients-modal-field-static">None reported</span>}</div>;
+}
+
 function Patients()
 {
-  const navigate = useNavigate();
   const [patients, setPatients] = useState([]);
   const [patientFiles, setPatientFiles] = useState([]);
   const [selected, setSelected] = useState(null);
@@ -45,8 +62,8 @@ function Patients()
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [billingDocuments, setBillingDocuments] = useState([]);
   const [notes, setNotes] = useState("");
-  const [guardian, setGuardian] = useState({ father_name: "", father_occupation: "", father_contact: "", mother_name: "", mother_occupation: "", mother_contact: "", guardian_name: "", guardian_occupation: "", guardian_contact: "" });
-  const [medical, setMedical] = useState({ previous_hospitalizations: "", prescribed_medications: "", allergies: "", family_medical_problems: "", other_concerns: "", medical_alert: "", conditions: [], dental_habits: [], diet: "" });
+  const [guardian, setGuardian] = useState({ guardian_name: "", guardian_occupation: "", guardian_contact: "", father_name: "", father_occupation: "", father_contact: "", mother_name: "", mother_occupation: "", mother_contact: "", physician_name: "", physician_specialty: "", physician_office_number: "", physician_office_address: "" });
+  const [medical, setMedical] = useState({ last_dental_visit: "", reason_for_visit: "", diet: "", dental_habits: [], good_health: "", under_medical_treatment: "", medical_treatment_condition: "", serious_illness: "", serious_illness_details: "", hospitalized: "", hospitalized_details: "", taking_medication: "", medication_details: "", use_tobacco: "", use_alcohol_drugs: "", allergy_types: [], allergy_others: "", bleeding_time: "", is_pregnant: "", is_nursing: "", taking_birth_control: "", conditions: [], previous_hospitalizations: "", prescribed_medications: "", allergies: "", family_medical_problems: "", other_concerns: "", medical_alert: "" });
   const [archiveTarget, setArchiveTarget] = useState(null);
   const [confirmPassword, setConfirmPassword] = useState("");
   const [confirmError, setConfirmError] = useState("");
@@ -279,7 +296,7 @@ function Patients()
     const fullName = `${p.first_name || ""} ${p.last_name || ""}`.toLowerCase();
     const dentistName = (p.dentist_name || p.assigned_dentist || "").toLowerCase();
     const q = (search || "").toLowerCase();
-    const matchSearch = fullName.includes(q) || dentistName.includes(q);
+    const matchSearch = fullName.includes(q) || dentistName.includes(q) || (p.email || "").toLowerCase().includes(q) || (p.contact_number || "").includes(q);
     const matchStatus = filterStatus === "All" ? true : filterStatus === "Active" ? !p.is_archived : p.is_archived;
     return matchSearch && matchStatus;
   });
@@ -288,6 +305,9 @@ function Patients()
 
   return (
     <div className="patients-root">
+      <div className="patients-page-header">
+        <h1 className="patients-page-title">Patients</h1>
+      </div>
       <div className="patients-mobile-bar">
         <button className="patients-sidebar-toggle" onClick={() => setSidebarOpen(true)} aria-label="Open patient list"><Icon icon="healthicons:tooth" />Patients</button>
       </div>
@@ -295,17 +315,13 @@ function Patients()
         {sidebarOpen && <div className="patients-sidebar-overlay" onClick={() => setSidebarOpen(false)} />}
         <aside className={`patients-sidebar${sidebarOpen ? " patients-sidebar-open" : ""}`}>
           <div className="patients-sidebar-header">
-            <h1 className="patients-sidebar-title"><Icon icon="healthicons:tooth" className="patients-title-icon" />Patients</h1>
-            <div className="patients-sidebar-header-actions">
-              <button className="patients-btn-add" onClick={() => navigate("/patients/new")}>+ New Patient</button>
-              <button className="patients-sidebar-close" onClick={() => setSidebarOpen(false)} aria-label="Close"><Icon icon="mdi:close" /></button>
-            </div>
+            <button className="patients-sidebar-close" onClick={() => setSidebarOpen(false)} aria-label="Close"><Icon icon="mdi:close" /></button>
           </div>
 
           <div className="patients-sidebar-filters">
             <div className="patients-search-wrap">
               <Icon icon="mdi:magnify" className="patients-search-icon" />
-              <input className="patients-search-input" placeholder="Search Patient Name" value={search} onChange={(e) => setSearch(e.target.value)} />
+              <input className="patients-search-input" placeholder="Search name, email or number" value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
 
             <div className="patients-filter-pills">
@@ -320,7 +336,7 @@ function Patients()
               <ul className="patients-patient-list">
                 {filtered.map((p) => (
                   <li key={p.id} className={`patients-patient-item${selected === p.id ? " patients-patient-item-selected" : ""}`} onClick={() => handleSelectPatient(p.id)}>
-                    <div className="patients-patient-avatar">{p.avatar_url ? <img src={p.avatar_url} alt={`${p.first_name} ${p.last_name}`} className="patients-patient-avatar-img" onError={(e) => { e.currentTarget.src = "/default-avatar.png"; }} /> : <>{p.first_name?.[0] || ""}{p.last_name?.[0] || ""}</>}</div>
+                    <div className="patients-patient-avatar">{p.avatar_url ? <img src={p.avatar_url} alt={`${p.first_name} ${p.last_name}`} className="patients-patient-avatar-img" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.style.display = "none"; }} /> : <>{p.first_name?.[0] || ""}{p.last_name?.[0] || ""}</>}</div>
                     <div className="patients-patient-meta">
                       <span className="patients-patient-name">{p.first_name} {p.last_name}</span>
                       <span className="patients-patient-sub">{p.email}</span>
@@ -374,71 +390,131 @@ function Patients()
                 </div>
                 {activeTab === "info" && (
                   <div className="patients-tab-panel">
+                    <div className="patients-info-card">
                     <div className="patients-info-section">
                       <div className="patients-modal-section-title">Personal Information</div>
-                      
+
                       <div className="patients-modal-row">
-                        <div className="patients-modal-field patients-modal-field-lg"><label>Full Name</label><div className="patients-modal-field-static">{`${selectedPatient.last_name}, ${selectedPatient.first_name}${selectedPatient.middle_name ? " " + selectedPatient.middle_name : ""}` || "—"}</div></div>
-                        <div className="patients-modal-field"><label>Birthdate</label><div className="patients-modal-field-static">{selectedPatient.birthdate || "—"}</div></div>
-                        <div className="patients-modal-field patients-modal-field-sm"><label>Age</label><div className="patients-modal-field-static">{calculateAge(selectedPatient.birthdate) || "—"}</div></div>
-                        <div className="patients-modal-field patients-modal-field-sm"><label>Sex</label><div className="patients-modal-field-static">{selectedPatient.sex || "—"}</div></div>
+                        <InfoField size="lg" label="Full Name" value={`${selectedPatient.last_name || ""}, ${selectedPatient.first_name || ""}${selectedPatient.middle_name ? " " + selectedPatient.middle_name : ""}${selectedPatient.suffix ? " " + selectedPatient.suffix : ""}`} />
+                        <InfoField label="Birthdate" value={selectedPatient.birthdate} />
+                        <InfoField size="sm" label="Age" value={calculateAge(selectedPatient.birthdate)} />
+                        <InfoField size="sm" label="Sex" value={selectedPatient.sex} />
                       </div>
 
                       <div className="patients-modal-row">
-                        <div className="patients-modal-field patients-modal-field-sm"><label>Blood Type</label><div className="patients-modal-field-static">{selectedPatient.blood_type || "—"}</div></div>
-                        <div className="patients-modal-field patients-modal-field-sm"><label>Civil Status</label><div className="patients-modal-field-static">{selectedPatient.civil_status || "—"}</div></div>
-                        <div className="patients-modal-field"><label>Occupation</label><div className="patients-modal-field-static">{selectedPatient.occupation || "—"}</div></div>
-                        <div className="patients-modal-field"><label>Company</label><div className="patients-modal-field-static">{selectedPatient.company || "—"}</div></div>
+                        <InfoField size="sm" label="Civil Status" value={selectedPatient.civil_status} />
+                        <InfoField label="Nationality" value={selectedPatient.nationality} />
+                        <InfoField label="Occupation" value={selectedPatient.occupation} />
+                        <InfoField label="HMO" value={selectedPatient.hmo} />
                       </div>
 
                       <div className="patients-modal-row">
-                        <div className="patients-modal-field patients-modal-field-lg"><label>Address</label><div className="patients-modal-field-static">{selectedPatient.address || "—"}</div></div>
-                        <div className="patients-modal-field"><label>Contact No.</label><div className="patients-modal-field-static">{selectedPatient.contact_number || "—"}</div></div>
-                        <div className="patients-modal-field"><label>Email</label><div className="patients-modal-field-static">{selectedPatient.email || "—"}</div></div>
+                        <InfoField size="lg" label="Address" value={selectedPatient.address} />
+                        <InfoField label="Mobile No." value={selectedPatient.contact_number} />
+                        <InfoField label="Email" value={selectedPatient.email} />
                       </div>
 
                       <div className="patients-modal-row">
-                        <div className="patients-modal-field"><label>Registered Since</label><div className="patients-modal-field-static">{selectedPatient.created_at?.split("T")[0] || "—"}</div></div>
-                        <div className="patients-modal-field"><label>Last Visit</label><div className="patients-modal-field-static">{selectedPatient.is_guest ? "Guest Patient" : lastVisit || "—"}</div></div>
+                        <InfoField label="Referred By" value={selectedPatient.referred_by} />
+                        <InfoField label="Registered Since" value={selectedPatient.created_at?.split("T")[0]} />
+                        <InfoField label="Last Visit" value={selectedPatient.is_guest ? "Guest Patient" : lastVisit} />
                       </div>
                     </div>
                     {!selectedPatient.is_guest && (
                       <>
-                        <details className="patients-modal-details">
-                          <summary className="patients-modal-section-title">Guardian Information</summary>
-                          {[{ label: "Father", prefix: "father" }, { label: "Mother", prefix: "mother" }, { label: "Guardian", prefix: "guardian" }].map(({ label, prefix }) => (
-                            <div className="patients-modal-row patients-modal-row-compact" key={prefix}>
-                              <div className="patients-modal-field"><label>{label}'s Name</label><div className="patients-modal-field-static">{guardian[`${prefix}_name`] || "—"}</div></div>
-                              <div className="patients-modal-field"><label>Occupation</label><div className="patients-modal-field-static">{guardian[`${prefix}_occupation`] || "—"}</div></div>
-                              <div className="patients-modal-field"><label>Contact No.</label><div className="patients-modal-field-static">{guardian[`${prefix}_contact`] || "—"}</div></div>
-                            </div>
-                          ))}
+                        <details className="patients-modal-details" open>
+                          <summary className="patients-modal-section-title">Emergency Contact</summary>
+                          {calculateAge(selectedPatient.birthdate) !== "" && calculateAge(selectedPatient.birthdate) < 18
+                            ? <div className="patients-modal-field-static">Minor patient: the guardian is the emergency contact (see Guardian Information).</div>
+                            : (
+                              <div className="patients-modal-row">
+                                <InfoField label="Contact Name" value={selectedPatient.emergency_name} />
+                                <InfoField label="Contact Number" value={selectedPatient.emergency_number} />
+                                <InfoField label="Relationship" value={selectedPatient.emergency_relationship} />
+                              </div>
+                            )}
                         </details>
 
                         <details className="patients-modal-details">
-                          <summary className="patients-modal-section-title">Medical Information</summary>
-                          <div className="patients-modal-row patients-modal-row-compact">
-                            {[{ label: "Previous Hospitalizations", field: "previous_hospitalizations" }, { label: "Prescribed Medications", field: "prescribed_medications" }, { label: "Allergies to Medications", field: "allergies" }, { label: "Family Medical Problems", field: "family_medical_problems" }, { label: "Other Medical Concerns", field: "other_concerns" }, { label: "Medical Alert", field: "medical_alert" }, { label: "Patient's Diet", field: "diet" }].map(({ label, field }) => (
-                              <div className="patients-modal-field" key={field}><label>{label}</label><div className="patients-modal-field-static">{medical[field] || "—"}</div></div>
-                            ))}
+                          <summary className="patients-modal-section-title">Vitals</summary>
+                          <div className="patients-modal-row">
+                            <InfoField label="Blood Type" value={selectedPatient.blood_type} />
+                            <InfoField label="Blood Pressure" value={selectedPatient.blood_pressure} />
+                            <InfoField label="Weight (kg)" value={selectedPatient.weight} />
+                            <InfoField label="Height (cm)" value={selectedPatient.height} />
                           </div>
+                        </details>
+
+                        <details className="patients-modal-details">
+                          <summary className="patients-modal-section-title">Guardian Information</summary>
+                          {[{ label: "Guardian", prefix: "guardian" }, { label: "Father", prefix: "father" }, { label: "Mother", prefix: "mother" }].map(({ label, prefix }) => (
+                            <div className="patients-modal-row patients-modal-row-compact" key={prefix}>
+                              <InfoField label={`${label}'s Name`} value={guardian[`${prefix}_name`]} />
+                              <InfoField label="Occupation" value={guardian[`${prefix}_occupation`]} />
+                              <InfoField label="Contact No." value={guardian[`${prefix}_contact`]} />
+                            </div>
+                          ))}
+                          <div className="patients-modal-row patients-modal-row-compact">
+                            <InfoField label="Physician's Name" value={guardian.physician_name} />
+                            <InfoField label="Specialty" value={guardian.physician_specialty} />
+                            <InfoField label="Office Number" value={guardian.physician_office_number} />
+                            <InfoField label="Office Address" value={guardian.physician_office_address} />
+                          </div>
+                        </details>
+
+                        <details className="patients-modal-details">
+                          <summary className="patients-modal-section-title">Dental History</summary>
+                          <div className="patients-modal-row">
+                            <InfoField label="Last Dental Visit" value={medical.last_dental_visit} />
+                            <InfoField label="Reason for Visit" value={medical.reason_for_visit} />
+                            <InfoField label="Patient's Diet" value={medical.diet} />
+                          </div>
+                          <div className="patients-modal-section-title patients-modal-subtitle">Dental Habits{medical.dental_habits.length > 0 && <span className="patients-modal-summary-count"> ({medical.dental_habits.length} reported)</span>}</div>
+                          <TagGroup items={medical.dental_habits} />
+                        </details>
+
+                        <details className="patients-modal-details">
+                          <summary className="patients-modal-section-title">Health Questions</summary>
+                          <div className="patients-modal-row">
+                            <InfoField label="1. In good health?" value={yesNo(medical.good_health)} />
+                            <InfoField label="2. Under medical treatment?" value={yesNo(medical.under_medical_treatment, medical.medical_treatment_condition)} />
+                            <InfoField label="3. Serious illness or surgery?" value={yesNo(medical.serious_illness, medical.serious_illness_details)} />
+                            <InfoField label="4. Ever hospitalized?" value={yesNo(medical.hospitalized, medical.hospitalized_details)} />
+                            <InfoField label="5. Taking medication?" value={yesNo(medical.taking_medication, medical.medication_details)} />
+                            <InfoField label="6. Uses tobacco?" value={yesNo(medical.use_tobacco)} />
+                            <InfoField label="7. Alcohol or dangerous drugs?" value={yesNo(medical.use_alcohol_drugs)} />
+                            <InfoField label="9. Bleeding Time" value={medical.bleeding_time} />
+                          </div>
+                          <div className="patients-modal-section-title patients-modal-subtitle">8. Allergies{medical.allergy_others ? ` · Others: ${medical.allergy_others}` : ""}</div>
+                          <TagGroup items={medical.allergy_types} />
+                          {selectedPatient.sex?.toLowerCase() === "female" && (
+                            <>
+                              <div className="patients-modal-section-title patients-modal-subtitle">For Women Only</div>
+                              <div className="patients-modal-row">
+                                <InfoField label="Pregnant?" value={yesNo(medical.is_pregnant)} />
+                                <InfoField label="Nursing?" value={yesNo(medical.is_nursing)} />
+                                <InfoField label="Taking birth control?" value={yesNo(medical.taking_birth_control)} />
+                              </div>
+                            </>
+                          )}
                         </details>
 
                         <details className="patients-modal-details">
                           <summary className="patients-modal-section-title">Medical Conditions{medical.conditions.length > 0 && <span className="patients-modal-summary-count"> ({medical.conditions.length} reported)</span>}</summary>
-                          <div className="patients-modal-tag-group">
-                            {medical.conditions.length > 0 ? medical.conditions.map((c) => <span className="patients-modal-tag" key={c}>{c}</span>) : <span className="patients-modal-field-static">None reported</span>}
-                          </div>
+                          <TagGroup items={medical.conditions} />
                         </details>
 
                         <details className="patients-modal-details">
-                          <summary className="patients-modal-section-title">Dental Habits{medical.dental_habits.length > 0 && <span className="patients-modal-summary-count"> ({medical.dental_habits.length} reported)</span>}</summary>
-                          <div className="patients-modal-tag-group">
-                            {medical.dental_habits.length > 0 ? medical.dental_habits.map((h) => <span className="patients-modal-tag" key={h}>{h}</span>) : <span className="patients-modal-field-static">None reported</span>}
+                          <summary className="patients-modal-section-title">Other Medical Information</summary>
+                          <div className="patients-modal-row patients-modal-row-compact">
+                            {[{ label: "Previous Hospitalizations", field: "previous_hospitalizations" }, { label: "Prescribed Medications", field: "prescribed_medications" }, { label: "Allergies to Medications", field: "allergies" }, { label: "Family Medical Problems", field: "family_medical_problems" }, { label: "Other Medical Concerns", field: "other_concerns" }, { label: "Medical Alert", field: "medical_alert" }].map(({ label, field }) => (
+                              <InfoField key={field} label={label} value={medical[field]} />
+                            ))}
                           </div>
                         </details>
                       </>
                     )}
+                    </div>
                   </div>
                 )}
                 {activeTab === "medical" && (

@@ -617,6 +617,7 @@ function WalkInAppointmentModal({ open, onClose, onAddNewPatient })
         </div>
 
         <div className="walkin-body">
+          <div className="walkin-card">
           <section className="walkin-section">
             <div className="walkin-section-heading pink">
               <i className="bi bi-person-circle"></i>
@@ -777,6 +778,7 @@ function WalkInAppointmentModal({ open, onClose, onAddNewPatient })
             <div className="summary-row"><span>Total Duration</span><strong>{totalDuration} mins</strong></div>
             <div className="summary-row"><span>Payment</span><strong>{form.payment_method}</strong></div>
             <div className="summary-row total"><span>Total Amount</span><strong>₱{totalAmount.toLocaleString()}</strong></div>
+          </div>
           </div>
         </div>
 

@@ -9,7 +9,6 @@ const PERSONAL_REQUIRED = [
   { name: "birthdate", label: "Birthdate" },
   { name: "sex", label: "Sex" },
   { name: "civilStatus", label: "Civil Status" },
-  { name: "religion", label: "Religion" },
   { name: "nationality", label: "Nationality" },
   { name: "homeAddress", label: "Home Address" },
   { name: "mobile", label: "Mobile No." },
@@ -18,9 +17,13 @@ const PERSONAL_REQUIRED = [
 ];
 
 const GUARDIAN_REQUIRED = [
-  { name: "physicianName", label: "Physician's Name" },
-  { name: "fatherName", label: "Father's Name" },
-  { name: "motherName", label: "Mother's Name" },
+  { name: "guardianName", label: "Guardian's Name" },
+  { name: "guardianContact", label: "Guardian's Contact No." },
+];
+
+const EMERGENCY_REQUIRED = [
+  { name: "emergencyName", label: "Emergency Contact Name" },
+  { name: "emergencyNumber", label: "Emergency Contact Number" },
 ];
 
 const MEDICAL_REQUIRED = [
@@ -67,23 +70,37 @@ const OTHER_MEDICAL_FIELDS = [
   { label: "Medical Alert", name: "medicalAlert" },
 ];
 
+const NATIONALITIES = [
+  "Filipino", "American", "Australian", "Bangladeshi", "Brazilian", "British", "Cambodian", "Canadian",
+  "Chinese", "Dutch", "Egyptian", "French", "German", "Indian", "Indonesian", "Iranian", "Italian",
+  "Japanese", "Korean", "Malaysian", "Mexican", "Nepalese", "New Zealander", "Pakistani", "Russian",
+  "Saudi", "Singaporean", "Spanish", "Sri Lankan", "Taiwanese", "Thai", "Vietnamese", "Other",
+];
+
+const OCCUPATIONS = [
+  "Student", "Employed (Private)", "Government Employee", "Self-Employed", "Business Owner",
+  "Teacher", "Healthcare Worker", "Engineer", "Seafarer / OFW", "Driver", "Farmer / Fisherfolk",
+  "Homemaker", "Retired", "Unemployed", "Other",
+];
+
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const EMPTY_PERSONAL =
 {
-  lastname: "", firstname: "", middlename: "", suffix: "", nickname: "",
-  birthdate: "", age: "", sex: "", religion: "", nationality: "",
-  mobile: "", email: "", officeNo: "", faxNo: "", homeNo: "",
-  homeAddress: "", school: "", hmo: "", referredBy: "", referralReason: "",
+  lastname: "", firstname: "", middlename: "", suffix: "",
+  birthdate: "", age: "", sex: "", nationality: "",
+  mobile: "", email: "",
+  homeAddress: "", hmo: "", referredBy: "", referralReason: "",
   bloodType: "", bloodPressure: "", weight: "", height: "",
   civilStatus: "", occupation: "", company: "",
+  emergencyName: "", emergencyNumber: "", emergencyRelationship: "",
   guardianNameMinor: "", guardianOccupationMinor: "",
 };
 
 const EMPTY_GUARDIAN =
 {
-  fatherName: "", fatherOccupation: "", fatherEmployer: "", fatherContact: "",
-  motherName: "", motherOccupation: "", motherEmployer: "", motherContact: "",
+  fatherName: "", fatherOccupation: "", fatherContact: "",
+  motherName: "", motherOccupation: "", motherContact: "",
   guardianName: "", guardianOccupation: "", guardianContact: "",
   physicianName: "", physicianSpecialty: "",
   physicianOfficeAddress: "", physicianOfficeNumber: "",
@@ -91,7 +108,7 @@ const EMPTY_GUARDIAN =
 
 const EMPTY_MEDICAL =
 {
-  lastDentalVisit: "",
+  lastDentalVisit: "", reasonForVisit: "",
   previousHospitalizations: "", prescribedMedications: "",
   allergies: "", familyMedicalProblems: "",
   otherMedicalConcerns: "", medicalAlert: "",
@@ -262,7 +279,7 @@ function NewPatient()
 
   function validatePersonal()
   {
-    const err = validateFields(PERSONAL_REQUIRED, personal);
+    const err = validateFields(isMinor ? PERSONAL_REQUIRED : [...PERSONAL_REQUIRED, ...EMERGENCY_REQUIRED], personal);
 
     if (err)
     {
@@ -563,9 +580,6 @@ function NewPatient()
                       <Field label="Suffix">
                         <input name="suffix" placeholder="Jr., III" value={personal.suffix} onChange={handleChange} />
                       </Field>
-                      <Field label="Nickname">
-                        <input name="nickname" placeholder="Nickname" value={personal.nickname} onChange={handleChange} />
-                      </Field>
                     </div>
 
                     <div className="np-grid np-grid-birth">
@@ -573,7 +587,7 @@ function NewPatient()
                         <input type="date" name="birthdate" max={todayString()} value={personal.birthdate} onChange={handleChange} />
                       </Field>
                       <Field label="Age">
-                        <input name="age" placeholder="Auto" value={personal.age} readOnly className="np-readonly" />
+                        <input name="age" type="number" min="0" max="120" placeholder="Age" value={personal.age} onChange={handleChange} />
                       </Field>
                       <Field label="Sex" required>
                         <select name="sex" value={personal.sex} onChange={handleChange}>
@@ -591,14 +605,11 @@ function NewPatient()
                           <option>Separated</option>
                         </select>
                       </Field>
-                    </div>
-
-                    <div className="np-grid np-grid-2">
-                      <Field label="Religion" required>
-                        <input name="religion" placeholder="Religion" value={personal.religion} onChange={handleChange} />
-                      </Field>
                       <Field label="Nationality" required>
-                        <input name="nationality" placeholder="Nationality" value={personal.nationality} onChange={handleChange} />
+                        <select name="nationality" value={personal.nationality} onChange={handleChange}>
+                          <option value="">Select nationality</option>
+                          {NATIONALITIES.map((n) => <option key={n} value={n}>{n}</option>)}
+                        </select>
                       </Field>
                     </div>
                   </div>
@@ -611,26 +622,23 @@ function NewPatient()
                     <input name="homeAddress" placeholder="House no., street, barangay, city" value={personal.homeAddress} onChange={handleChange} />
                   </Field>
                 </div>
-                <div className="np-grid np-grid-3">
+                <div className="np-grid np-grid-2">
                   <Field label="Mobile No." required>
                     <input name="mobile" type="tel" placeholder="09XX XXX XXXX" value={personal.mobile} onChange={handleChange} />
                   </Field>
                   <Field label="Email" required>
                     <input name="email" type="email" placeholder="name@email.com" value={personal.email} onChange={handleChange} />
                   </Field>
-                  <Field label="Home No.">
-                    <input name="homeNo" type="tel" placeholder="Landline" value={personal.homeNo} onChange={handleChange} />
-                  </Field>
                 </div>
               </Section>
 
               <Section icon="bi-briefcase" title="Work & Referral" tone="purple">
-                <div className="np-grid np-grid-2">
+                <div className="np-grid np-grid-3">
                   <Field label="Occupation" required>
-                    <input name="occupation" placeholder="Occupation" value={personal.occupation} onChange={handleChange} />
-                  </Field>
-                  <Field label="School / Company">
-                    <input name="school" placeholder="School / Company" value={personal.school} onChange={handleChange} />
+                    <select name="occupation" value={personal.occupation} onChange={handleChange}>
+                      <option value="">Select occupation</option>
+                      {OCCUPATIONS.map((o) => <option key={o} value={o}>{o}</option>)}
+                    </select>
                   </Field>
                   <Field label="HMO">
                     <input name="hmo" placeholder="HMO" value={personal.hmo} onChange={handleChange} />
@@ -640,6 +648,24 @@ function NewPatient()
                   </Field>
                 </div>
               </Section>
+
+              {isMinor
+                ? <div className="np-note"><i className="bi bi-info-circle"></i>Emergency contact for minors is the guardian. Enter their details in the next step.</div>
+                : (
+                  <Section icon="bi-telephone-plus" title="Emergency Contact">
+                <div className="np-grid np-grid-3">
+                  <Field label="Contact Name" required={!isMinor}>
+                    <input name="emergencyName" placeholder="Full name" value={personal.emergencyName} onChange={handleChange} />
+                  </Field>
+                  <Field label="Contact Number" required={!isMinor}>
+                    <input name="emergencyNumber" type="tel" placeholder="09XX XXX XXXX" value={personal.emergencyNumber} onChange={handleChange} />
+                  </Field>
+                  <Field label="Relationship">
+                    <input name="emergencyRelationship" placeholder="e.g. Spouse, Parent, Sibling" value={personal.emergencyRelationship} onChange={handleChange} />
+                  </Field>
+                </div>
+              </Section>
+                )}
 
               <label className={`np-minor-toggle ${isMinor ? "checked" : ""}`}>
                 <input type="checkbox" checked={isMinor} onChange={(e) => { setIsMinor(e.target.checked); setValidationError(""); }} />
@@ -653,9 +679,52 @@ function NewPatient()
 
           {step === 1 && isMinor && (
             <div className="np-step-body">
-              <Section icon="bi-hospital" title="Physician Information">
+              <Section icon="bi-people" title="Guardian's Information">
+                <div className="np-note"><i className="bi bi-telephone"></i>The guardian is also the emergency contact for this patient.</div>
                 <div className="np-grid np-grid-3">
-                  <Field label="Physician's Name" required>
+                  <Field label="Guardian's Name" required>
+                    <input name="guardianName" placeholder="Guardian's name" value={guardian.guardianName} onChange={handleGuardianChange} />
+                  </Field>
+                  <Field label="Occupation">
+                    <input name="guardianOccupation" placeholder="Occupation" value={guardian.guardianOccupation} onChange={handleGuardianChange} />
+                  </Field>
+                  <Field label="Contact No." required>
+                    <input name="guardianContact" type="tel" placeholder="Contact number" value={guardian.guardianContact} onChange={handleGuardianChange} />
+                  </Field>
+                </div>
+              </Section>
+
+              <Section icon="bi-person" title="Father's Information">
+                <div className="np-grid np-grid-3">
+                  <Field label="Father's Name">
+                    <input name="fatherName" placeholder="Father's name" value={guardian.fatherName} onChange={handleGuardianChange} />
+                  </Field>
+                  <Field label="Occupation">
+                    <input name="fatherOccupation" placeholder="Occupation" value={guardian.fatherOccupation} onChange={handleGuardianChange} />
+                  </Field>
+                  <Field label="Contact No.">
+                    <input name="fatherContact" type="tel" placeholder="Contact number" value={guardian.fatherContact} onChange={handleGuardianChange} />
+                  </Field>
+                </div>
+              </Section>
+
+              <Section icon="bi-person" title="Mother's Information">
+                <div className="np-grid np-grid-3">
+                  <Field label="Mother's Name">
+                    <input name="motherName" placeholder="Mother's name" value={guardian.motherName} onChange={handleGuardianChange} />
+                  </Field>
+                  <Field label="Occupation">
+                    <input name="motherOccupation" placeholder="Occupation" value={guardian.motherOccupation} onChange={handleGuardianChange} />
+                  </Field>
+                  <Field label="Contact No.">
+                    <input name="motherContact" type="tel" placeholder="Contact number" value={guardian.motherContact} onChange={handleGuardianChange} />
+                  </Field>
+                </div>
+              </Section>
+
+              <Section icon="bi-hospital" title="Physician Information" tone="purple">
+                <div className="np-grid np-grid-3">
+                  <Field label="Physician's Name">
                     <input name="physicianName" placeholder="Physician's name" value={guardian.physicianName} onChange={handleGuardianChange} />
                   </Field>
                   <Field label="Specialty">
@@ -668,54 +737,6 @@ function NewPatient()
                 <div className="np-grid np-grid-1">
                   <Field label="Office Address">
                     <input name="physicianOfficeAddress" placeholder="Office address" value={guardian.physicianOfficeAddress} onChange={handleGuardianChange} />
-                  </Field>
-                </div>
-              </Section>
-
-              <Section icon="bi-person" title="Father's Information">
-                <div className="np-grid np-grid-4">
-                  <Field label="Father's Name" required>
-                    <input name="fatherName" placeholder="Father's name" value={guardian.fatherName} onChange={handleGuardianChange} />
-                  </Field>
-                  <Field label="Occupation">
-                    <input name="fatherOccupation" placeholder="Occupation" value={guardian.fatherOccupation} onChange={handleGuardianChange} />
-                  </Field>
-                  <Field label="Employer">
-                    <input name="fatherEmployer" placeholder="Employer" value={guardian.fatherEmployer} onChange={handleGuardianChange} />
-                  </Field>
-                  <Field label="Contact No.">
-                    <input name="fatherContact" type="tel" placeholder="Contact number" value={guardian.fatherContact} onChange={handleGuardianChange} />
-                  </Field>
-                </div>
-              </Section>
-
-              <Section icon="bi-person" title="Mother's Information">
-                <div className="np-grid np-grid-4">
-                  <Field label="Mother's Name" required>
-                    <input name="motherName" placeholder="Mother's name" value={guardian.motherName} onChange={handleGuardianChange} />
-                  </Field>
-                  <Field label="Occupation">
-                    <input name="motherOccupation" placeholder="Occupation" value={guardian.motherOccupation} onChange={handleGuardianChange} />
-                  </Field>
-                  <Field label="Employer">
-                    <input name="motherEmployer" placeholder="Employer" value={guardian.motherEmployer} onChange={handleGuardianChange} />
-                  </Field>
-                  <Field label="Contact No.">
-                    <input name="motherContact" type="tel" placeholder="Contact number" value={guardian.motherContact} onChange={handleGuardianChange} />
-                  </Field>
-                </div>
-              </Section>
-
-              <Section icon="bi-people" title="Guardian's Information" tone="purple">
-                <div className="np-grid np-grid-3">
-                  <Field label="Guardian's Name">
-                    <input name="guardianName" placeholder="Guardian's name" value={guardian.guardianName} onChange={handleGuardianChange} />
-                  </Field>
-                  <Field label="Occupation">
-                    <input name="guardianOccupation" placeholder="Occupation" value={guardian.guardianOccupation} onChange={handleGuardianChange} />
-                  </Field>
-                  <Field label="Contact No.">
-                    <input name="guardianContact" type="tel" placeholder="Contact number" value={guardian.guardianContact} onChange={handleGuardianChange} />
                   </Field>
                 </div>
               </Section>
@@ -745,6 +766,11 @@ function NewPatient()
               </Section>
 
               <Section icon="bi-emoji-smile" title="Dental History">
+                <div className="np-grid np-grid-1">
+                  <Field label="Reason for Visit">
+                    <input name="reasonForVisit" placeholder="e.g. Toothache, cleaning, braces consultation" value={medical.reasonForVisit} onChange={handleMedicalChange} />
+                  </Field>
+                </div>
                 <div className="np-grid np-grid-2">
                   <Field label="Last Dental Visit" required>
                     <input type="date" name="lastDentalVisit" max={todayString()} value={medical.lastDentalVisit} onChange={handleMedicalChange} />

@@ -1,5 +1,12 @@
 import { API_BASE } from "./base";
 
+function getCurrentUser()
+{
+  return JSON.parse(
+    localStorage.getItem("user")
+  );
+}
+
 // CREATE USER / PATIENT
 export async function createUserApi(data)
 {
@@ -117,11 +124,28 @@ if (!response.ok) {
 // ARCHIVE USER
 export async function archiveUserApi(id)
 {
+  const user =
+    JSON.parse(
+      localStorage.getItem("user")
+    );
+
   const response =
     await fetch(
       `${API_BASE}/${id}/archive`,
       {
         method: "PATCH",
+
+        headers:
+        {
+          "Content-Type":
+            "application/json"
+        },
+
+        body:
+        JSON.stringify({
+        performed_by:
+        getCurrentUser()
+        })
       }
     );
 
@@ -146,7 +170,20 @@ export async function restoreUserApi(id)
     await fetch(
       `${API_BASE}/${id}/restore`,
       {
-        method: "PATCH",
+        method:"PATCH",
+
+        headers:{
+          "Content-Type":
+            "application/json"
+        },
+
+        body:
+          JSON.stringify({
+
+            performed_by:
+              getCurrentUser()
+
+          })
       }
     );
 
@@ -156,8 +193,7 @@ export async function restoreUserApi(id)
   if(!response.ok)
   {
     throw new Error(
-      result.message ||
-      "Failed to restore user"
+      result.message
     );
   }
 
@@ -174,13 +210,22 @@ export async function updateUserApi(
     await fetch(
       `${API_BASE}/${id}`,
       {
-        method: "PATCH",
-        headers: {
+        method:"PATCH",
+
+        headers:{
           "Content-Type":
-            "application/json",
+            "application/json"
         },
+
         body:
-          JSON.stringify(data),
+          JSON.stringify({
+
+            ...data,
+
+            performed_by:
+              getCurrentUser()
+
+          })
       }
     );
 
@@ -190,8 +235,7 @@ export async function updateUserApi(
   if(!response.ok)
   {
     throw new Error(
-      result.message ||
-      "Failed to update user"
+      result.message
     );
   }
 
@@ -309,6 +353,62 @@ export async function getDentistScheduleApi(
     await fetch(
   `${import.meta.env.VITE_API_URL}/users/${dentistId}/schedule`
 );
+
+  const result =
+    await response.json();
+
+  if(!response.ok)
+  {
+    throw new Error(
+      result.message
+    );
+  }
+
+  return result;
+}
+
+export async function getFullPatientApi(id)
+{
+  const response =
+    await fetch(
+      `${API_BASE}/${id}/full`
+    );
+
+  const result =
+    await response.json();
+
+  if(!response.ok)
+  {
+    throw new Error(
+      result.message
+    );
+  }
+
+  return result;
+}
+
+export async function updateUserPresenceApi(
+  id,
+  isOnline
+)
+{
+  const response =
+    await fetch(
+      `${API_BASE}/${id}/presence`,
+      {
+        method:"PATCH",
+
+        headers:{
+          "Content-Type":
+            "application/json"
+        },
+
+        body:
+          JSON.stringify({
+            is_online:isOnline
+          })
+      }
+    );
 
   const result =
     await response.json();

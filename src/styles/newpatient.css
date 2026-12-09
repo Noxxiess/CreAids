@@ -113,15 +113,19 @@
 {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-}
-.np-section
-{
   overflow: hidden;
   background: #ffffff;
   border: 1px solid #ede9f8;
   border-radius: 16px;
   box-shadow: 0 4px 14px rgba(21, 14, 67, 0.035);
+}
+.np-section
+{
+  background: #ffffff;
+}
+.np-section + .np-section
+{
+  border-top: 1px solid #ede9f8;
 }
 .np-section-heading
 {
@@ -247,11 +251,11 @@
 }
 .np-grid-name
 {
-  grid-template-columns: 1fr 1fr 1fr 0.6fr 0.8fr;
+  grid-template-columns: 1fr 1fr 1fr 0.6fr;
 }
 .np-grid-birth
 {
-  grid-template-columns: 1.2fr 0.5fr 0.8fr 0.9fr;
+  grid-template-columns: 1.2fr 0.5fr 0.8fr 0.9fr 1.1fr;
 }
 .np-grid-spaced
 {
@@ -312,19 +316,27 @@
   border-color: #fa1377;
   box-shadow: 0 0 0 3px rgba(250, 19, 119, 0.08);
 }
-.np-field input.np-readonly
+.np-note
 {
-  background: #faf9fe;
-  color: #6e6a8a;
-  cursor: default;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 20px;
+  padding: 12px 16px;
+  border: 1.5px solid #f6b7d3;
+  border-radius: 12px;
+  background: #fff0f7;
+  color: #d40b62;
+  font-size: 13px;
+  font-weight: 600;
 }
-.np-field input.np-readonly:focus
+.np-section-content .np-note
 {
-  border-color: #ede9f8;
-  box-shadow: none;
+  margin: 0 0 16px;
 }
 .np-minor-toggle
 {
+  margin: 20px;
   display: flex;
   align-items: center;
   gap: 14px;

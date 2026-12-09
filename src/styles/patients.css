@@ -38,29 +38,49 @@
 {
   display: flex;
   flex-direction: column;
-  height: 100%;
-  min-height: 100%;
-  background: var(--bg);
+  gap: 20px;
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 28px 32px 32px;
+  background: #f4f2ff;
   font-family: var(--font);
   color: var(--text);
-  overflow: hidden;
+}
+
+.patients-page-header
+{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.patients-page-title
+{
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 26px;
+  font-weight: 700;
+  color: #1a1040;
 }
 
 .patients-mobile-bar
 {
   display: none;
-  padding: 10px 14px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
   flex-shrink: 0;
 }
 
 .patients-inner
 {
   display: flex;
-  flex: 1;
+  height: calc(100vh - 250px);
+  min-height: 560px;
   overflow: hidden;
   position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 4px 24px rgba(21,14,67,0.08);
 }
 
 .patients-sidebar-toggle
@@ -108,20 +128,9 @@
 
 .patients-sidebar-header
 {
-  padding: 22px 20px 14px;
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.patients-sidebar-header-actions
-{
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  display: none;
+  padding: 12px 16px 0;
+  justify-content: flex-end;
 }
 
 .patients-sidebar-close
@@ -147,50 +156,6 @@
 {
   background: var(--surface2);
   color: var(--primary);
-}
-
-.patients-sidebar-title
-{
-  font-family: var(--font-heading);
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: var(--text);
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin: 0;
-}
-
-.patients-title-icon
-{
-  display: inline-flex;
-  align-items: center;
-}
-
-.patients-title-icon svg
-{
-  width: 20px;
-  height: 20px;
-}
-
-.patients-btn-add
-{
-  background: linear-gradient(135deg, var(--primary), #d40b62);
-  color: #fff;
-  border: none;
-  padding: 7px 14px;
-  border-radius: var(--radius-xs);
-  font-family: var(--font);
-  font-size: 0.78rem;
-  font-weight: 600;
-  white-space: nowrap;
-  transition: box-shadow var(--transition), transform var(--transition);
-}
-
-.patients-btn-add:hover
-{
-  box-shadow: 0 6px 16px rgba(250,19,119,0.35);
-  transform: translateY(-1px);
 }
 
 .patients-sidebar-filters
@@ -427,6 +392,7 @@
 .patients-detail
 {
   flex: 1;
+  background: var(--surface);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -495,12 +461,9 @@
   align-items: flex-start;
   gap: 20px;
   flex-wrap: wrap;
-  background: var(--surface);
-  border-radius: var(--radius);
-  padding: 24px;
-  box-shadow: var(--shadow-sm);
-  margin-bottom: 22px;
-  border: 1px solid var(--border);
+  padding: 0 0 22px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--border);
 }
 
 .patients-detail-avatar
@@ -653,14 +616,18 @@
   padding: 60px 0;
 }
 
-.patients-info-section
+.patients-info-card
 {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 16px;
+  box-shadow: 0 4px 14px rgba(21,14,67,0.035);
+  overflow: hidden;
+}
+
+.patients-info-section
+{
   padding: 20px 22px;
-  margin-bottom: 16px;
-  box-shadow: var(--shadow-sm);
 }
 
 .patients-modal-section-title
@@ -675,6 +642,22 @@
   align-items: center;
   gap: 6px;
   list-style: none;
+}
+
+details > summary.patients-modal-section-title
+{
+  margin-bottom: 0;
+  cursor: pointer;
+}
+
+.patients-modal-details[open] > summary.patients-modal-section-title
+{
+  margin-bottom: 14px;
+}
+
+.patients-modal-subtitle
+{
+  margin: 16px 0 10px;
 }
 
 summary.patients-modal-section-title::-webkit-details-marker
@@ -767,11 +750,8 @@ summary.patients-modal-section-title::after
 .patients-modal-details
 {
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-top: 1px solid var(--border);
   padding: 16px 22px;
-  margin-bottom: 16px;
-  box-shadow: var(--shadow-sm);
 }
 
 .patients-modal-details[open]
@@ -1330,6 +1310,23 @@ summary.patients-modal-section-title::after
 }
 @media (max-width: 768px)
 {
+  .patients-root
+  {
+    padding: 16px 12px;
+    gap: 14px;
+  }
+  .patients-page-title
+  {
+    font-size: 22px;
+  }
+  .patients-inner
+  {
+    height: calc(100vh - 190px);
+  }
+  .patients-sidebar-header
+  {
+    display: flex;
+  }
   .patients-mobile-bar
   {
     display: flex;
